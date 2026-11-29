@@ -12,9 +12,11 @@
 
 ### [⬇ Download the APK](../../releases/latest)
 
-| Light | Dark | In action |
+| Light | Dark | On a real phone |
 | :---: | :---: | :---: |
-| <img src="docs/images/screenshot-light.png" width="240" alt="Battery and noise control, light mode"> | <img src="docs/images/screenshot-dark.png" width="240" alt="Battery and noise control, dark mode"> | <img src="docs/images/demo.gif" width="240" alt="Demo: buds connect and the noise mode switches"> |
+| <img src="docs/images/screenshot-light.png" width="240" alt="Battery and noise control, light mode"> | <img src="docs/images/screenshot-dark.png" width="240" alt="Battery and noise control, dark mode"> | <img src="docs/images/demo.gif" width="240" alt="Demo on a real phone: open OneBuds, switch noise modes, then the notification and the status-bar pill"> |
+
+▶ [Watch the full demo video (MP4)](docs/images/demo.mp4)
 
 </div>
 

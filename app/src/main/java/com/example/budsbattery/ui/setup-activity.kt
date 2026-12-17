@@ -62,8 +62,6 @@ class SetupActivity : ComponentActivity() {
         setContent {
             BudsTheme { SetupScreen() }
         }
-        // Only a fresh start shows the splash; a rotation or theme change rebuilds the screen without one
-        if (savedInstanceState == null) holdSplash(this)
     }
 
     override fun onResume() {

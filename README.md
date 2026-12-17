@@ -71,7 +71,6 @@ OneBuds shows your earbuds' battery and switches noise modes without opening the
 
 - **Pop-up card**: slides up when the buds connect (not over the lock screen or when the app is already open), with the noise switch on it.
 - **ColorOS 16/17 look**: frosted glass, the soft edge light of system glass, and a new navy app icon.
-- **Animated splash**: the buds swing into place when the app starts.
 - **About**: the installed version, under Settings.
 - **Steadier connection**: fewer false "disconnected" states, clear "In case" labels, a spinning refresh button.
 

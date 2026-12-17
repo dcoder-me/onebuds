@@ -4,10 +4,6 @@
     <style name="Theme.BudsBattery" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
-        <!-- System splash (Android 12+): the launcher's navy with the buds animating in -->
-        <item name="android:windowSplashScreenBackground">@color/launcher_bottom</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_buds</item>
-        <item name="android:windowSplashScreenAnimationDuration">@integer/splash_ms</item>
     </style>
 
     <!-- See-through window: the card draws its own dimmed backdrop and slide-up animation -->

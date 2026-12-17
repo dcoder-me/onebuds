@@ -11,8 +11,9 @@ private const val SEPARATOR = " · "
 /** At or below this a part shows in red. */
 const val LOW_PERCENT = 20
 
-// One bud or the case as shown. Live means read during this connection.
-data class PartView(val level: BatteryLevel, val live: Boolean)
+// One bud or the case as shown. Live means read during this connection. In case is where the buds say a bud is,
+// known only while connected
+data class PartView(val level: BatteryLevel, val live: Boolean, val inCase: Boolean? = null)
 
 // Which picture the tile, notification and Live Update show. A lone bud keeps its side.
 enum class BudsShape { LEFT_BUD, RIGHT_BUD, TWO_BUDS, WITH_CASE }
@@ -73,7 +74,7 @@ fun budsViewOf(state: BatteryState, nowMillis: Long): BudsView {
         snapshot == null -> emptyView(state.connected)
         // Buds and case change fast, so last connection's values are hidden until this one answers
         state.connected && !fresh -> emptyView(connected = true)
-        state.connected -> liveView(snapshot, state.budInCase)
+        state.connected -> liveView(state, snapshot)
         else -> pastView(snapshot, nowMillis)
     }
 }
@@ -88,7 +89,9 @@ private fun emptyView(connected: Boolean) = BudsView(
     sourceNote = null,
 )
 
-private fun liveView(snapshot: BatterySnapshot, budInCase: Boolean?) = partsOf(snapshot, live = true, budInCase).copy(
+private fun liveView(state: BatteryState, snapshot: BatterySnapshot) = partsOf(snapshot, live = true, state.budInCase).let { parts ->
+    parts.copy(left = parts.left?.copy(inCase = state.leftInCase), right = parts.right?.copy(inCase = state.rightInCase))
+}.copy(
     connected = true,
     status = "Connected",
     sourceNote = sourceNoteOf(snapshot.source),
@@ -133,3 +136,15 @@ fun BudsView.asStale(): BudsView = copy(
     case = null,
     waiting = false,
 )
+
+/**
+ * Words for where a bud is.
+ *
+ * @param inCase - true in the case, false out of it, null when unknown
+ * @returns "In case", "Out of case", or null to show nothing
+ */
+fun placeLabel(inCase: Boolean?): String? = when (inCase) {
+    true -> "In case"
+    false -> "Out of case"
+    null -> null
+}

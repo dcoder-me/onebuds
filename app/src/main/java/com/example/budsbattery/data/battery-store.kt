@@ -27,6 +27,8 @@ private val sourceKey = stringPreferencesKey("source")
 private val connectedKey = booleanPreferencesKey("connected")
 private val connectedAtKey = longPreferencesKey("connected_at")
 private val budInCaseKey = booleanPreferencesKey("bud_in_case")
+private val leftInCaseKey = booleanPreferencesKey("left_in_case")
+private val rightInCaseKey = booleanPreferencesKey("right_in_case")
 private val noiseModeKey = stringPreferencesKey("noise_mode")
 
 /**
@@ -50,6 +52,8 @@ private fun toBatteryState(prefs: Preferences): BatteryState = BatteryState(
     connected = prefs[connectedKey] ?: false,
     connectedAtMillis = prefs[connectedAtKey],
     budInCase = prefs[budInCaseKey],
+    leftInCase = prefs[leftInCaseKey],
+    rightInCase = prefs[rightInCaseKey],
     noiseMode = prefs[noiseModeKey]?.let { name -> NoiseMode.entries.firstOrNull { it.name == name } },
 )
 
@@ -99,6 +103,8 @@ suspend fun saveConnected(context: Context, connected: Boolean, nowMillis: Long 
         prefs[connectedKey] = connected
         // The last connection's in-case status and noise mode say nothing about this one
         prefs.remove(budInCaseKey)
+        prefs.remove(leftInCaseKey)
+        prefs.remove(rightInCaseKey)
         prefs.remove(noiseModeKey)
         if (connected) prefs[connectedAtKey] = nowMillis
     }
@@ -112,6 +118,20 @@ suspend fun saveConnected(context: Context, connected: Boolean, nowMillis: Long 
  */
 suspend fun saveBudInCase(context: Context, budInCase: Boolean) {
     context.batteryDataStore.edit { prefs -> prefs[budInCaseKey] = budInCase }
+}
+
+/**
+ * Stores where each bud is. A bud the frame doesn't name keeps its last place. Cleared on every connect and disconnect.
+ *
+ * @param context - app context used to open the DataStore file
+ * @param left - true in the case, false out of it, null to keep the last place
+ * @param right - same for the right bud
+ */
+suspend fun saveBudPlaces(context: Context, left: Boolean?, right: Boolean?) {
+    context.batteryDataStore.edit { prefs ->
+        left?.let { prefs[leftInCaseKey] = it }
+        right?.let { prefs[rightInCaseKey] = it }
+    }
 }
 
 /**

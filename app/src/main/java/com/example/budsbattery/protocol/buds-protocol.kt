@@ -54,8 +54,12 @@ private const val LEB128_BITS_PER_BYTE = 7
 sealed interface BatteryFrameResult {
     data class Reading(val reading: BatteryReading) : BatteryFrameResult
 
-    // Whether at least one bud sits in the case, as the buds themselves report it
-    data class Placement(val budInCase: Boolean) : BatteryFrameResult
+    // Whether at least one bud sits in the case, and each bud's own place (null when the frame doesn't name it)
+    data class Placement(
+        val budInCase: Boolean,
+        val leftInCase: Boolean? = null,
+        val rightInCase: Boolean? = null,
+    ) : BatteryFrameResult
 
     // The noise mode the buds are in now, from a reply or from a long press on a bud
     data class Noise(val mode: NoiseMode) : BatteryFrameResult
@@ -222,8 +226,12 @@ private fun parseBatteryPairs(payload: ByteArray): BatteryFrameResult {
 private fun parsePlacement(payload: ByteArray): BatteryFrameResult {
     if (payload.size < PAYLOAD_PREFIX_BYTES) return rejected("Status payload too short")
     if ((payload.size - PAYLOAD_PREFIX_BYTES) % PAIR_BYTES != 0) return rejected("Status pairs cut short")
-    val statuses = payload.drop(PAYLOAD_PREFIX_BYTES).chunked(PAIR_BYTES).map { it[1].unsigned() }
-    return BatteryFrameResult.Placement(budInCase = STATUS_IN_CASE in statuses)
+    val pairs = payload.drop(PAYLOAD_PREFIX_BYTES).chunked(PAIR_BYTES).associate { it[0].unsigned() to it[1].unsigned() }
+    return BatteryFrameResult.Placement(
+        budInCase = STATUS_IN_CASE in pairs.values,
+        leftInCase = pairs[INDEX_LEFT]?.let { it == STATUS_IN_CASE },
+        rightInCase = pairs[INDEX_RIGHT]?.let { it == STATUS_IN_CASE },
+    )
 }
 
 // Out-of-range levels and an empty case become null, so the UI never shows a fake 0%

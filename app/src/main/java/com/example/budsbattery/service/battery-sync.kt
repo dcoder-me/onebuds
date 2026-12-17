@@ -15,6 +15,7 @@ import com.example.budsbattery.bt.runSessionWithTimeout
 import com.example.budsbattery.data.BatteryReading
 import com.example.budsbattery.data.ReadSource
 import com.example.budsbattery.data.routeNeeded
+import com.example.budsbattery.data.saveBudPlaces
 import com.example.budsbattery.data.saveNoiseMode
 import com.example.budsbattery.data.shouldAccept
 import java.util.concurrent.atomic.AtomicReference
@@ -41,9 +42,10 @@ private const val PULL_INTERVAL_MS = 20_000L
 // so a dropped channel is retried within seconds; the old 5-minute cap froze values for minutes
 private val RECONNECT_WAITS_MS = listOf(0L, 1_000L, 2_000L, 5_000L, 15_000L)
 
-// After the buds hang up, Android reports a disconnect within ~200 ms; waiting this long first lets that stop the
-// sync, instead of starting a connect that blocks for seconds and is bound to fail
-private const val AFTER_SESSION_WAIT_MS = 1_500L
+// === NOTE: === Buds put in the case close this channel first and drop the Bluetooth link a few seconds later. A
+// dial in that gap opens a new session and keeps them awake, so they never disconnect. Waiting this long lets the
+// link drop end the sync; buds still listed as connected after it really are still in use
+private const val AFTER_SESSION_WAIT_MS = 5_000L
 
 // A refused Message Stream usually means Google services hold it; stop trying after this many
 private const val MESSAGE_STREAM_MAX_REFUSALS = 3
@@ -138,6 +140,7 @@ private suspend fun syncOverVendorChannel(
             Log.d(TAG, "Bud in case: $inCase")
             publishPlacement(context, inCase)
         },
+        onBudPlaces = { left, right -> saveBudPlaces(context, left, right) },
         onNoise = { mode ->
             Log.d(TAG, "Noise mode: $mode")
             saveNoiseMode(context, mode)

@@ -38,4 +38,6 @@ data class BatteryState(
     val connectedAtMillis: Long? = null,
     val budInCase: Boolean? = null,
     val noiseMode: NoiseMode? = null,
+    val leftInCase: Boolean? = null,
+    val rightInCase: Boolean? = null,
 )

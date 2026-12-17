@@ -95,6 +95,8 @@ private fun tryOpenBudsSocket(adapter: BluetoothAdapter, address: String, uuid: 
 /** What the buds report during a session, besides battery. */
 data class BudsReports(
     val onPlacement: suspend (Boolean) -> Unit = {},
+    // Each bud's place: true in the case, false out of it, null when the frame doesn't name that bud
+    val onBudPlaces: suspend (left: Boolean?, right: Boolean?) -> Unit = { _, _ -> },
     val onNoise: suspend (NoiseMode) -> Unit = {},
 )
 
@@ -245,7 +247,10 @@ private suspend fun handleFrame(
     Log.d(TAG, "Frame: ${frame.toHex()}")
     when (val result = parseBatteryFrame(frame)) {
         is BatteryFrameResult.Reading -> onReading(result.reading)
-        is BatteryFrameResult.Placement -> reports.onPlacement(result.budInCase)
+        is BatteryFrameResult.Placement -> {
+            reports.onPlacement(result.budInCase)
+            reports.onBudPlaces(result.leftInCase, result.rightInCase)
+        }
         is BatteryFrameResult.Noise -> reports.onNoise(result.mode)
         is BatteryFrameResult.Rejected -> Log.w(TAG, "Rejected frame (${result.reason}): ${frame.toHex()}")
         BatteryFrameResult.Ignored -> Unit

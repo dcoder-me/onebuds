@@ -49,6 +49,7 @@ import kotlin.math.roundToInt
 
 private val GAUGE_SIZE = 92.dp
 private val GAUGE_STROKE = 7.dp
+private const val PLACE_SEPARATOR = " · "
 private const val ICON_TO_GAUGE = 0.41f
 private val BOX_GAUGE_SIZE = 64.dp
 private val BOX_GAUGE_STROKE = 5.dp
@@ -196,7 +197,9 @@ private fun PartGauge(
                 color = palette.label,
             )
         }
-        Text(label, fontSize = 13.sp, color = palette.secondary)
+        // One line, so a place appearing never changes the card's height
+        val place = placeLabel(part?.inCase)
+        Text(if (place == null) label else "$label$PLACE_SEPARATOR$place", fontSize = 13.sp, color = palette.secondary)
     }
 }
 

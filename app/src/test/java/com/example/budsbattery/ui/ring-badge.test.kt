@@ -16,3 +16,13 @@ class RingBadgeTest {
         assertEquals(RingBadge.NONE, ringBadgeOf(charging = false))
     }
 }
+
+class NoiseActionIconTest {
+
+    // ColorOS blanks and fades an action icon whenever it changes; the label already names the mode
+    @Test
+    fun `the notification button picture never changes between modes`() {
+        val icons = com.example.budsbattery.data.NoiseMode.entries.map(::noiseActionIcon).toSet()
+        assertEquals(setOf(NO_ACTION_ICON), icons)
+    }
+}

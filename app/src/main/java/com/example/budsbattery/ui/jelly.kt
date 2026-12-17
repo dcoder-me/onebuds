@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
@@ -154,9 +157,13 @@ fun Modifier.touchGlow(shape: Shape, color: Color = Color.White): Modifier {
             drawContent()
             if (glow.value <= 0f) return@drawWithContent
             val radius = size.maxDimension * GLOW_REACH
-            drawRect(Brush.radialGradient(listOf(color.copy(alpha = GLOW_ALPHA * glow.value), Color.Transparent), at.value, radius))
-            // The rim catches the light too: bright beside the finger, fading around the far side
-            val rim = Brush.radialGradient(listOf(color.copy(alpha = EDGE_ALPHA * glow.value), Color.Transparent), at.value, radius * EDGE_REACH)
-            drawOutline(shape.createOutline(size, layoutDirection, this), rim, style = Stroke(EDGE_WIDTH.toPx()))
+            val outline = shape.createOutline(size, layoutDirection, this)
+            // Clip to the shape so the light never spills past round corners, whatever the modifier order
+            clipPath(Path().apply { addOutline(outline) }) {
+                drawOutline(outline, Brush.radialGradient(listOf(color.copy(alpha = GLOW_ALPHA * glow.value), Color.Transparent), at.value, radius))
+                // The rim catches the light too: bright beside the finger, fading around the far side
+                val rim = Brush.radialGradient(listOf(color.copy(alpha = EDGE_ALPHA * glow.value), Color.Transparent), at.value, radius * EDGE_REACH)
+                drawOutline(outline, rim, style = Stroke(EDGE_WIDTH.toPx()))
+            }
         }
 }

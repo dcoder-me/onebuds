@@ -40,3 +40,13 @@ class OtherDevicesFormatTest {
         assertEquals(100, validBattery(100))
     }
 }
+
+class DropDeviceTest {
+
+    @Test
+    fun `a device that dropped leaves the list at once, matched in any letter case`() {
+        val buds = com.example.budsbattery.bt.AudioDevice("Buds", "98:47:44:EB:39:1A", 50)
+        val other = com.example.budsbattery.bt.AudioDevice("Other", "11:22:33:44:55:66", null)
+        org.junit.Assert.assertEquals(listOf(other), com.example.budsbattery.bt.dropDevice(listOf(buds, other), "98:47:44:eb:39:1a"))
+    }
+}

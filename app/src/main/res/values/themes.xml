@@ -11,6 +11,9 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
+        <!-- The system blurs whatever is behind the card, like ColorOS dialogs; phones without blur just skip it -->
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">@dimen/glass_blur_behind</item>
     </style>
 
     <!-- Card over the Quick Settings panel: Compose draws the card and its spring-in, the window only dims -->
@@ -18,5 +21,7 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:backgroundDimAmount">0.3</item>
+        <item name="android:windowBlurBehindEnabled">true</item>
+        <item name="android:windowBlurBehindRadius">@dimen/glass_blur_behind</item>
     </style>
 </resources>

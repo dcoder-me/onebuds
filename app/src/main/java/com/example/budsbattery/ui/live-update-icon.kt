@@ -13,7 +13,7 @@ private const val FULL_PERCENT = 100f
 private const val BADGE_CENTER = 33f
 private const val BADGE_RADIUS = 7f
 private const val BADGE_ICON = 10f
-private const val ON_ACCENT = 0xFF0B1512.toInt()
+private const val ON_ACCENT = 0xFFFFFFFF.toInt()
 
 /**
  * Draws the ring picture for the Live Update: the case level while a bud sits in it (else the lower bud), its picture

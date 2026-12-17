@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,6 +34,7 @@ private val CARD_CORNER = 32.dp
 private const val CARD_START_SCALE = 0.92f
 private const val CARD_DAMPING = 0.8f
 private const val CARD_STIFFNESS = 500f
+private const val GLASS_CARD_ALPHA = 0.78f
 
 /**
  * Shows a card over the Quick Settings panel, the closest Android lets an app get to an expanding tile.
@@ -77,10 +79,15 @@ private fun PanelCard(content: @Composable ColumnScope.() -> Unit) {
             scaleIn(spring(CARD_DAMPING, CARD_STIFFNESS), initialScale = CARD_START_SCALE) +
             fadeIn(),
     ) {
+        val shape = RoundedCornerShape(CARD_CORNER)
         Surface(
-            shape = RoundedCornerShape(CARD_CORNER),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.fillMaxWidth().padding(CARD_MARGIN),
+            shape = shape,
+            // See-through over the blurred panel behind, the ColorOS dialog glass
+            color = LocalOsPalette.current.card.copy(alpha = GLASS_CARD_ALPHA),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(CARD_MARGIN)
+                .border(0.6.dp, LocalOsPalette.current.glassEdge, shape),
         ) {
             Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
         }

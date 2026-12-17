@@ -23,11 +23,11 @@ private const val FULL_SWEEP = 360f
 /** Ring colours: green arc, red when low, faint track, and the centre picture. */
 data class RingColors(val accent: Int, val low: Int, val track: Int, val glyph: Int)
 
-/** Colours for a light background. */
-val LIGHT_RING_COLORS = RingColors(0xFF1F7A5C.toInt(), 0xFFC4402F.toInt(), 0x1A16201D, 0xFF16201D.toInt())
+/** Colours for a light background: the ColorOS battery green and red, the same as the app screen. */
+val LIGHT_RING_COLORS = RingColors(0xFF00BD13.toInt(), 0xFFEB3B2F.toInt(), 0x14000000, 0xE6000000.toInt())
 
-/** Colours for a dark background, as in the approved design. */
-val DARK_RING_COLORS = RingColors(0xFF6FD1AA.toInt(), 0xFFFF8A78.toInt(), 0x1FE8EFEC, 0xFFE8EFEC.toInt())
+/** Colours for a dark background: the ColorOS battery green and red, the same as the app screen. */
+val DARK_RING_COLORS = RingColors(0xFF24B232.toInt(), 0xFFFF6C61.toInt(), 0x1FFFFFFF, 0xE6FFFFFF.toInt())
 
 /**
  * Picks the ring colours for the system theme.

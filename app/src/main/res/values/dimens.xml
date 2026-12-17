@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind-window blur for the pop-up card and the panel card, near the COUI dialog blur -->
+    <dimen name="glass_blur_behind">36dp</dimen>
+</resources>

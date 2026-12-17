@@ -17,19 +17,19 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 
-// === NOTE: === Widgets keep the approved dark OnePlus card in light mode too, like the system's own device widgets
-val WIDGET_CARD = ColorProvider(Color(0xFF1C2522))
-val WIDGET_TEXT = ColorProvider(Color(0xFFE8EFEC))
-val WIDGET_MUTED = ColorProvider(Color(0xFF9AAAA5))
-val WIDGET_ACCENT = ColorProvider(Color(0xFF6FD1AA))
-val WIDGET_ON_ACCENT = ColorProvider(Color(0xFF0B1512))
-val WIDGET_LOW = ColorProvider(Color(0xFFFF8A78))
+// === NOTE: === Widgets keep the dark ColorOS card in light mode too, like the system's own device widgets; colours are the COUI night tokens
+val WIDGET_CARD = ColorProvider(Color(0xFF1E1E1E))
+val WIDGET_TEXT = ColorProvider(Color(0xE6FFFFFF))
+val WIDGET_MUTED = ColorProvider(Color(0x8AFFFFFF))
+val WIDGET_ACCENT = ColorProvider(Color(0xFF24B232))
+val WIDGET_ON_ACCENT = ColorProvider(Color(0xFFFFFFFF))
+val WIDGET_LOW = ColorProvider(Color(0xFFFF6C61))
 val WIDGET_AWAY = ColorProvider(Color(0xFF5E6B67))
-val WIDGET_TRACK = ColorProvider(Color(0x1FE8EFEC))
+val WIDGET_TRACK = ColorProvider(Color(0x1FFFFFFF))
 
 // Tile fills are see-through so the white value stays readable on top
-val WIDGET_FILL = ColorProvider(Color(0x476FD1AA))
-val WIDGET_FILL_LOW = ColorProvider(Color(0x47FF8A78))
+val WIDGET_FILL = ColorProvider(Color(0x4724B232))
+val WIDGET_FILL_LOW = ColorProvider(Color(0x47FF6C61))
 val WIDGET_FILL_AWAY = ColorProvider(Color(0x335E6B67))
 
 /** Rings dimmed while the buds are away, so last values never look live. */

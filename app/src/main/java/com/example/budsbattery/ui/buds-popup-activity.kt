@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -52,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.budsbattery.R
+import com.example.budsbattery.bt.connectedAudioFlow
+import com.example.budsbattery.bt.preferredBudsAddress
 import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.batteryStateFlow
 import com.example.budsbattery.service.startBatteryRead
@@ -64,6 +67,7 @@ private const val SLIDE_MS = 350
 private const val CLOCK_TICK_MS = 30_000L
 private const val FLING_CLOSE_VELOCITY = 1_200f
 private const val HANDLE_ALPHA = 0.4f
+private const val GLASS_CARD_ALPHA = 0.78f
 private val CARD_MARGIN = 12.dp
 private val CARD_PADDING = 20.dp
 private val CARD_CORNER = 32.dp
@@ -142,29 +146,33 @@ private fun PopupScreen(onClosed: () -> Unit) {
             enter = slideInVertically(tween(SLIDE_MS)) { it } + fadeIn(),
             exit = slideOutVertically(tween(SLIDE_MS)) { it } + fadeOut(),
         ) {
-            PopupCard(view = budsViewOf(state, now), onDismiss = { shown = false })
+            PopupCard(view = budsViewOf(state, now), othersLine = othersLine(), onDismiss = { shown = false })
         }
     }
 }
 
 @Composable
-private fun PopupCard(view: BudsView, onDismiss: () -> Unit) {
+private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val dragOffset = remember { Animatable(0f) }
     val closeDistance = with(LocalDensity.current) { SWIPE_CLOSE_DISTANCE.toPx() }
     val dragState = rememberDraggableState { delta ->
         scope.launch { dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f)) }
     }
+    val shape = RoundedCornerShape(CARD_CORNER)
     Card(
-        shape = RoundedCornerShape(CARD_CORNER),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        // With no backdrop, a soft shadow is what lifts the card off the app behind it
+        shape = shape,
+        // See-through over the blurred app behind, the ColorOS dialog glass
+        colors = CardDefaults.cardColors(containerColor = LocalOsPalette.current.card.copy(alpha = GLASS_CARD_ALPHA)),
         elevation = CardDefaults.cardElevation(defaultElevation = CARD_ELEVATION),
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(CARD_MARGIN)
             .offset { IntOffset(0, dragOffset.value.roundToInt()) }
+            .jelly(pressScale = 1.02f)
+            .border(0.6.dp, LocalOsPalette.current.glassEdge, shape)
+            .touchGlow(shape)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,
@@ -180,6 +188,7 @@ private fun PopupCard(view: BudsView, onDismiss: () -> Unit) {
             Column {
                 Text(stringResource(R.string.app_subtitle), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(view.status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                othersLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalOsPalette.current.battery) }
             }
             BudsPanel(view)
         }
@@ -193,4 +202,13 @@ private fun DragHandle(modifier: Modifier = Modifier) {
             .size(HANDLE_WIDTH, HANDLE_HEIGHT)
             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HANDLE_ALPHA), RoundedCornerShape(HANDLE_HEIGHT / 2)),
     )
+}
+
+// The second headset during audio sharing, so the card shows both pairs like the notification does
+@Composable
+private fun othersLine(): String? {
+    val context = LocalContext.current.applicationContext
+    val devices by remember { connectedAudioFlow(context) }.collectAsState(initial = emptyList())
+    val mainAddress by produceState<String?>(null, devices) { value = preferredBudsAddress(context) }
+    return formatOthersLine(othersOf(devices, mainAddress))
 }

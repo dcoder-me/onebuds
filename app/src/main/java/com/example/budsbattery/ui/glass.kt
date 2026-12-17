@@ -24,8 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,8 +53,12 @@ private val ROW_PADDING_V = 12.dp
 private val ROW_GAP = 12.dp
 private val LEADING_SIZE = 24.dp
 private val EDGE = 1.dp
-// The light is gone by mid-height, as on the shade cards (top rim +27 levels, sides +2)
-private const val EDGE_FADE_END = 0.45f
+// Measured on Control Center tiles and the Clock tab bar: top rim +45 levels, sides ~0, and light rising
+// ~13dp from the bottom edge (+37 at the edge). Solid list cards in Settings and Clock have none of it.
+private const val EDGE_SIDE_START = 0.25f
+private const val EDGE_MIDDLE = 0.5f
+private const val EDGE_SIDE_END = 0.75f
+private val BOTTOM_GLOW = 13.dp
 private val GLASS_BLUR = 28.dp
 private val SECTION_LABEL_PAD = 16.dp
 
@@ -76,19 +86,50 @@ fun Modifier.glass(shape: Shape, hazeState: HazeState? = null): Modifier {
  * Colour stops of the ColorOS contour glow, top to bottom.
  *
  * @param palette - light or dark colours
- * @returns gradient stops: bright at the top edge, faint from mid-height down
+ * @returns gradient stops: bright at the top, faint down the sides, brightest at the bottom
  */
-fun contourStops(palette: OsPalette): List<Pair<Float, Color>> = listOf(0f to palette.edgeTop, EDGE_FADE_END to palette.edgeSide)
+fun contourStops(palette: OsPalette): List<Pair<Float, Color>> = listOf(
+    0f to palette.edgeTop,
+    EDGE_SIDE_START to palette.edgeSide,
+    EDGE_MIDDLE to palette.edgeSide,
+    EDGE_SIDE_END to palette.edgeSide,
+    1f to palette.edgeBottom,
+)
 
 /**
- * The thin light line round ColorOS 16/17 components: lit along the top, fading down the sides.
+ * The soft light inside a card's bottom edge, edge first.
+ *
+ * @param palette - light or dark colours
+ * @returns the colour at the bottom edge and the clear colour it fades to upward
+ */
+fun bottomGlowColors(palette: OsPalette): Pair<Color, Color> = palette.glowBottom to Color.Transparent
+
+/**
+ * The light round ColorOS 16/17 floating glass (Control Center tiles, tab bars, round buttons, pop-ups): a rim lit
+ * on the top and bottom edges, faint down the sides, and a soft glow rising from the bottom edge.
+ * Not for solid list cards: ColorOS draws those flat. Place it after the fill so the glow sits under the content.
  *
  * @param shape - outline to trace
- * @returns a modifier that draws the rim
+ * @returns a modifier that draws the rim and the glow
  */
 @Composable
-fun Modifier.contourGlow(shape: Shape): Modifier =
-    border(EDGE, Brush.verticalGradient(*contourStops(LocalOsPalette.current).toTypedArray()), shape)
+fun Modifier.contourGlow(shape: Shape): Modifier {
+    val palette = LocalOsPalette.current
+    val (edgeGlow, clear) = bottomGlowColors(palette)
+    return this
+        .drawBehind {
+            val height = BOTTOM_GLOW.toPx().coerceAtMost(size.height)
+            // Clipped to the outline, so the glow follows the rounded bottom corners
+            clipPath(Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawBehind)) }) {
+                drawRect(
+                    brush = Brush.verticalGradient(listOf(clear, edgeGlow), startY = size.height - height, endY = size.height),
+                    topLeft = Offset(0f, size.height - height),
+                    size = Size(size.width, height),
+                )
+            }
+        }
+        .border(EDGE, Brush.verticalGradient(*contourStops(palette).toTypedArray()), shape)
+}
 
 /**
  * Round glass button, like the search and menu buttons at the top of the system apps.
@@ -143,8 +184,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
             // Any height change left (a second headset, a longer line) glides instead of jumping
             .animateContentSize()
             .clip(OS_CARD_SHAPE)
-            .background(LocalOsPalette.current.card)
-            .contourGlow(OS_CARD_SHAPE),
+            .background(LocalOsPalette.current.card),
         content = content,
     )
 }

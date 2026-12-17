@@ -18,7 +18,9 @@ import com.example.budsbattery.R
  * @property card - grouped list card
  * @property glass - see-through fill of floating buttons, pills and the noise track
  * @property edgeTop - contour light along a glass top edge, where ColorOS lets light fall from above
- * @property edgeSide - what is left of that light down the sides and bottom
+ * @property edgeSide - what is left of that light down the sides
+ * @property edgeBottom - contour light along the bottom edge, the brightest part of the rim
+ * @property glowBottom - soft light rising from the bottom edge into the card
  * @property label - main text
  * @property secondary - second line and section labels
  * @property divider - line between rows in one card
@@ -34,6 +36,8 @@ data class OsPalette(
     val glass: Color,
     val edgeTop: Color,
     val edgeSide: Color,
+    val edgeBottom: Color,
+    val glowBottom: Color,
     val label: Color,
     val secondary: Color,
     val divider: Color,
@@ -48,8 +52,10 @@ val DARK_PALETTE = OsPalette(
     background = Color(0xFF000000),
     card = Color(0xFF1E1E1E),
     glass = Color(0x1AFFFFFF),
-    edgeTop = Color(0x38FFFFFF),
-    edgeSide = Color(0x0AFFFFFF),
+    edgeTop = Color(0x33FFFFFF),
+    edgeSide = Color(0x08FFFFFF),
+    edgeBottom = Color(0x29FFFFFF),
+    glowBottom = Color(0x26FFFFFF),
     label = Color(0xE6FFFFFF),
     secondary = Color(0x8AFFFFFF),
     divider = Color(0x1FFFFFFF),
@@ -66,6 +72,8 @@ val LIGHT_PALETTE = OsPalette(
     glass = Color(0x0F000000),
     edgeTop = Color(0x1A000000),
     edgeSide = Color(0x0D000000),
+    edgeBottom = Color(0x1F000000),
+    glowBottom = Color(0x08000000),
     label = Color(0xE6000000),
     secondary = Color(0x8A000000),
     divider = Color(0x14000000),

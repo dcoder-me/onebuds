@@ -2,7 +2,4 @@
 <resources>
     <!-- Behind-window blur for the pop-up card and the panel card, near the COUI dialog blur -->
     <dimen name="glass_blur_behind">36dp</dimen>
-    <!-- Light dim with the blur; heavier when the phone turns blur off, so the card still stands out -->
-    <item name="popup_dim" format="float" type="dimen">0.3</item>
-    <item name="popup_dim_no_blur" format="float" type="dimen">0.5</item>
 </resources>

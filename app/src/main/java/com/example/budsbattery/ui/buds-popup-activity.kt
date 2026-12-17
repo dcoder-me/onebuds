@@ -48,6 +48,8 @@ import com.example.budsbattery.service.startBatteryRead
 import kotlinx.coroutines.delay
 
 private const val AUTO_CLOSE_MS = 6_000L
+// About as long as the ColorOS notification-open animation
+private const val REVEAL_FALLBACK_MS = 420L
 private const val CLOCK_TICK_MS = 30_000L
 private const val FLING_CLOSE_VELOCITY = 1_200f
 private const val HANDLE_ALPHA = 0.4f
@@ -67,15 +69,15 @@ class BudsPopupActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fitPopupWindow(this)
-        // Per-activity slide in and out (official API), so the system doesn't swap in its zoom or shrink-to-home
-        overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.popup_enter, 0)
-        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, R.anim.popup_exit)
+        // The card slides itself in and out (see openPopupWindow); the system's own transitions stay off
+        overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        parkPopupWindow(this)
         // Ask for fresh values now (also restarts a sync that died)
         startBatteryRead(applicationContext, refresh = true)
         setContent {
             BudsTheme {
                 PopupScreen(
-                    onClosed = { finish() },
+                    onClosed = { offset -> closePopupWindow(this, offset) },
                     onDrag = { offset -> dragPopupWindow(this, offset) },
                     onDragCancel = { offset -> settlePopupWindow(this, offset) },
                 )
@@ -83,10 +85,30 @@ class BudsPopupActivity : ComponentActivity() {
         }
     }
 
+    private var revealed = false
+
+    // === NOTE: === A notification tap first plays ColorOS's own stretch animation; sliding before it ends hid the
+    // slide. That callback doesn't always come for this small window, so a short timer reveals the card regardless.
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        reveal()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.decorView.postDelayed(::reveal, REVEAL_FALLBACK_MS)
+    }
+
+    private fun reveal() {
+        if (revealed || isFinishing) return
+        revealed = true
+        openPopupWindow(this)
+    }
+
     // The window is only the card; a touch anywhere else arrives here and closes it, then reaches the app behind
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_OUTSIDE) {
-            finish()
+            closePopupWindow(this)
             return true
         }
         return super.onTouchEvent(event)
@@ -108,7 +130,7 @@ fun budsPopupIntent(context: Context): PendingIntent = PendingIntent.getActivity
 
 
 @Composable
-private fun PopupScreen(onClosed: () -> Unit, onDrag: (Float) -> Unit, onDragCancel: (Float) -> Unit) {
+private fun PopupScreen(onClosed: (dragged: Float) -> Unit, onDrag: (Float) -> Unit, onDragCancel: (Float) -> Unit) {
     val context = LocalContext.current
     val state by remember { batteryStateFlow(context.applicationContext) }
         .collectAsState(initial = BatteryState(snapshot = null, connected = false))
@@ -124,7 +146,7 @@ private fun PopupScreen(onClosed: () -> Unit, onDrag: (Float) -> Unit, onDragCan
     val closeDistance = with(LocalDensity.current) { SWIPE_CLOSE_DISTANCE.toPx() }
     LaunchedEffect(touchedAt) {
         delay(AUTO_CLOSE_MS)
-        onClosed()
+        onClosed(0f)
     }
     PopupCard(
         view = budsViewOf(state, now),
@@ -134,7 +156,7 @@ private fun PopupScreen(onClosed: () -> Unit, onDrag: (Float) -> Unit, onDragCan
             onDrag(offset)
         },
         onDragEnd = { offset, velocity ->
-            if (offset > 0f && (velocity > FLING_CLOSE_VELOCITY || offset > closeDistance)) onClosed() else onDragCancel(offset)
+            if (offset > 0f && (velocity > FLING_CLOSE_VELOCITY || offset > closeDistance)) onClosed(offset) else onDragCancel(offset)
         },
     ) {
         PopupNoise(state, onTouched = { touchedAt = System.currentTimeMillis() })

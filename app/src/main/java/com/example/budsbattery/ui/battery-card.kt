@@ -1,7 +1,5 @@
 package com.example.budsbattery.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,14 +16,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.batteryStateFlow
-import com.example.budsbattery.service.startBatteryRead
 
 private val CARD_PADDING = 20.dp
 
-// Cards are big, so they swell only a touch under the finger
-private const val CARD_PRESS_SCALE = 0.98f
-
-/** Live battery values and where they come from. Tap the card to ask the buds for fresh values. */
+/** Live battery values and where they come from. */
 @Composable
 fun BatteryCard() {
     val context = LocalContext.current
@@ -34,14 +28,8 @@ fun BatteryCard() {
     val view = budsViewOf(state, System.currentTimeMillis())
     val palette = LocalOsPalette.current
 
-    GroupCard(
-        modifier = Modifier
-            .jelly(pressScale = CARD_PRESS_SCALE)
-            .touchGlow(OS_CARD_SHAPE)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                startBatteryRead(context.applicationContext, refresh = true)
-            },
-    ) {
+    // A display card, not a button: refreshing lives in the top bar, like the system apps
+    GroupCard {
         Column(
             modifier = Modifier.fillMaxWidth().padding(CARD_PADDING),
             verticalArrangement = Arrangement.spacedBy(16.dp),

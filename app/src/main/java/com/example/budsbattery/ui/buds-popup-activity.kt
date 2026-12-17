@@ -68,8 +68,6 @@ private const val CLOCK_TICK_MS = 30_000L
 private const val FLING_CLOSE_VELOCITY = 1_200f
 private const val HANDLE_ALPHA = 0.4f
 private const val GLASS_CARD_ALPHA = 0.78f
-// Big cards sink a little on press, like the dial pad keys
-private const val CARD_PRESS_SCALE = 0.98f
 private val CARD_MARGIN = 12.dp
 private val CARD_PADDING = 20.dp
 private val CARD_CORNER = 32.dp
@@ -172,9 +170,7 @@ private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit
             .navigationBarsPadding()
             .padding(CARD_MARGIN)
             .offset { IntOffset(0, dragOffset.value.roundToInt()) }
-            .jelly(pressScale = CARD_PRESS_SCALE)
             .border(0.6.dp, LocalOsPalette.current.glassEdge, shape)
-            .touchGlow(shape)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,

@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -183,7 +182,7 @@ private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit
             .navigationBarsPadding()
             .padding(start = CARD_MARGIN, end = CARD_MARGIN, bottom = CARD_BOTTOM_MARGIN)
             .offset { IntOffset(0, dragOffset.value.roundToInt()) }
-            .border(0.6.dp, LocalOsPalette.current.glassEdge, shape)
+            .contourGlow(shape)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,

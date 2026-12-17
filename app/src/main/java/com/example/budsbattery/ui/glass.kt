@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
@@ -45,7 +46,9 @@ private val ROW_PADDING_H = 16.dp
 private val ROW_PADDING_V = 12.dp
 private val ROW_GAP = 12.dp
 private val LEADING_SIZE = 24.dp
-private val EDGE = 0.6.dp
+private val EDGE = 1.dp
+// The light is gone by mid-height, as on the shade cards (top rim +27 levels, sides +2)
+private const val EDGE_FADE_END = 0.45f
 private val GLASS_BLUR = 28.dp
 private val SECTION_LABEL_PAD = 16.dp
 
@@ -66,8 +69,26 @@ fun Modifier.glass(shape: Shape, hazeState: HazeState? = null): Modifier {
     return this
         .clip(shape)
         .then(blurred)
-        .border(EDGE, palette.glassEdge, shape)
+        .contourGlow(shape)
 }
+
+/**
+ * Colour stops of the ColorOS contour glow, top to bottom.
+ *
+ * @param palette - light or dark colours
+ * @returns gradient stops: bright at the top edge, faint from mid-height down
+ */
+fun contourStops(palette: OsPalette): List<Pair<Float, Color>> = listOf(0f to palette.edgeTop, EDGE_FADE_END to palette.edgeSide)
+
+/**
+ * The thin light line round ColorOS 16/17 components: lit along the top, fading down the sides.
+ *
+ * @param shape - outline to trace
+ * @returns a modifier that draws the rim
+ */
+@Composable
+fun Modifier.contourGlow(shape: Shape): Modifier =
+    border(EDGE, Brush.verticalGradient(*contourStops(LocalOsPalette.current).toTypedArray()), shape)
 
 /**
  * Round glass button, like the search and menu buttons at the top of the system apps.
@@ -122,7 +143,8 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
             // Any height change left (a second headset, a longer line) glides instead of jumping
             .animateContentSize()
             .clip(OS_CARD_SHAPE)
-            .background(LocalOsPalette.current.card),
+            .background(LocalOsPalette.current.card)
+            .contourGlow(OS_CARD_SHAPE),
         content = content,
     )
 }

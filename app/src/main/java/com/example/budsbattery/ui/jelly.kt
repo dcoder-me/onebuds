@@ -46,15 +46,17 @@ private const val FOLLOW_STIFFNESS = 1_400f
 const val KEY_PRESS_SCALE = 0.94f
 
 // The glow: a soft light that blooms where the finger lands and fades after it lifts
-private const val GLOW_ALPHA = 0.22f
+// === NOTE: === Measured on the dial pad: the fill lifts ~8% evenly and ~12% under the finger; the edge barely changes
+private const val GLOW_BASE_ALPHA = 0.08f
+private const val GLOW_ALPHA = 0.05f
 private const val GLOW_REACH = 1.1f
 private const val GLOW_IN_MS = 90
 private const val GLOW_OUT_MS = 380
-private const val EDGE_ALPHA = 0.75f
+private const val EDGE_ALPHA = 0.10f
 private const val EDGE_REACH = 1.4f
 
 // Twice the visible width: the clip cuts the outer half of the stroke away
-private val EDGE_WIDTH = 2.4.dp
+private val EDGE_WIDTH = 1.2.dp
 
 /** Spring that lands with one small overshoot, like the system controls letting go. */
 fun <T> jellySpring() = spring<T>(dampingRatio = SETTLE_DAMPING, stiffness = SETTLE_STIFFNESS)
@@ -160,6 +162,7 @@ fun Modifier.touchGlow(shape: Shape, color: Color = Color.White): Modifier {
             val outline = shape.createOutline(size, layoutDirection, this)
             // Clip to the shape so the light never spills past round corners, whatever the modifier order
             clipPath(Path().apply { addOutline(outline) }) {
+                drawOutline(outline, color.copy(alpha = GLOW_BASE_ALPHA * glow.value))
                 drawOutline(outline, Brush.radialGradient(listOf(color.copy(alpha = GLOW_ALPHA * glow.value), Color.Transparent), at.value, radius))
                 // The rim catches the light too: bright beside the finger, fading around the far side
                 val rim = Brush.radialGradient(listOf(color.copy(alpha = EDGE_ALPHA * glow.value), Color.Transparent), at.value, radius * EDGE_REACH)

@@ -23,7 +23,7 @@ import com.example.budsbattery.service.startBatteryRead
 private val CARD_PADDING = 20.dp
 
 // Cards are big, so they swell only a touch under the finger
-private const val CARD_PRESS_SCALE = 1.015f
+private const val CARD_PRESS_SCALE = 0.98f
 
 /** Live battery values and where they come from. Tap the card to ask the buds for fresh values. */
 @Composable

@@ -1,5 +1,6 @@
 package com.example.budsbattery.ui
 
+import com.example.budsbattery.service.markAppOnScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,6 +62,16 @@ class SetupActivity : ComponentActivity() {
         setContent {
             BudsTheme { SetupScreen() }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        markAppOnScreen(true)
+    }
+
+    override fun onPause() {
+        markAppOnScreen(false)
+        super.onPause()
     }
 }
 

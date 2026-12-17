@@ -228,7 +228,7 @@ class BatteryReadService : Service() {
         saveSelectedAddress(this, buds.address)
         val wasConnected = readBatteryState(this).connected
         saveConnected(this, true)
-        if (popupOnConnect(wasConnected, connected = true)) showBudsPopup(this)
+        if (popupOnConnect(wasConnected, connected = true, appOpen = isAppOnScreen())) showBudsPopup(this)
         budsName = buds.name
         budsAddress.value = buds.address
         try {

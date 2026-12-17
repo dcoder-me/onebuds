@@ -7,17 +7,37 @@ import android.content.Intent
 import android.os.PowerManager
 import android.util.Log
 import com.example.budsbattery.ui.BudsPopupActivity
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "PopupTrigger"
+
+// Process-wide: the sync service and the app screen live in the same process
+private val appOnScreen = AtomicBoolean(false)
+
+/**
+ * Records whether the app's own screen is in front, so a new connection doesn't cover it with the card.
+ *
+ * @param open - true from onResume, false from onPause
+ */
+fun markAppOnScreen(open: Boolean) = appOnScreen.set(open)
+
+/**
+ * Tells whether the app's own screen is in front.
+ *
+ * @returns the last value markAppOnScreen recorded
+ */
+fun isAppOnScreen(): Boolean = appOnScreen.get()
 
 /**
  * Decides whether a new connection should throw up the buds card, the way AirPods do when the case opens.
  *
  * @param wasConnected - the saved state before this sync started
  * @param connected - the state now
- * @returns true only on the step from not connected to connected
+ * @param appOpen - true while the app's own screen is in front; it already shows the same values
+ * @returns true only on the step from not connected to connected, with the app not in front
  */
-fun popupOnConnect(wasConnected: Boolean, connected: Boolean): Boolean = connected && !wasConnected
+fun popupOnConnect(wasConnected: Boolean, connected: Boolean, appOpen: Boolean): Boolean =
+    connected && !wasConnected && !appOpen
 
 /**
  * Opens the buds card from the background service.

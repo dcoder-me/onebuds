@@ -29,11 +29,6 @@ class BudsPickTest {
     fun `nothing connected picks nothing`() {
         assertNull(pickBuds(emptyList(), preferred = T310.address))
     }
-
-    @Test
-    fun `others are every connected device except the main buds`() {
-        assertEquals(listOf(FRIEND, CAR), otherDevices(listOf(FRIEND, T310, CAR), main = T310))
-    }
 }
 
 class LinkMoveTest {

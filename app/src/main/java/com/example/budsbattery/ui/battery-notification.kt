@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.example.budsbattery.R
+import com.example.budsbattery.bt.AudioDevice
 import com.example.budsbattery.data.BatteryState
 
 const val BATTERY_NOTIFICATION_ID = 1
@@ -43,9 +44,15 @@ fun createBatteryChannel(context: Context) {
  * @param context - app context
  * @param state - saved values and connection flag
  * @param liveUpdate - the app's Live Update switch; off leaves a plain ongoing notification
+ * @param others - other headsets sharing the audio, shown as one extra line
  * @returns the notification to post or hand to startForeground
  */
-fun buildBatteryNotification(context: Context, state: BatteryState, liveUpdate: Boolean): Notification {
+fun buildBatteryNotification(
+    context: Context,
+    state: BatteryState,
+    liveUpdate: Boolean,
+    others: List<AudioDevice> = emptyList(),
+): Notification {
     val view = budsViewOf(state, System.currentTimeMillis())
     val modelName = context.getString(R.string.app_subtitle)
     val live = liveUpdateTextOf(view)
@@ -63,8 +70,12 @@ fun buildBatteryNotification(context: Context, state: BatteryState, liveUpdate: 
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
         .setCategory(NotificationCompat.CATEGORY_STATUS)
+        // Battery levels are not private, so the lock screen shows them instead of "Contents hidden"
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setRequestPromotedOngoing(liveUpdate)
     live.chip?.let(builder::setShortCriticalText)
+    // Big text is one of the styles a Live Update may use, so the second headset fits without losing the pin
+    formatOthersLine(others)?.let { line -> builder.setStyle(NotificationCompat.BigTextStyle().bigText("${live.text}\n$line")) }
     // Only the active mode shows; a tap steps to the next, so the card stays one button wide
     mode?.let { builder.addAction(noiseIcon(it), noiseLabel(it), nextNoiseModeIntent(context)) }
     // Moving bar while waiting for the first reading, so the placeholder reads as work in progress
@@ -78,8 +89,9 @@ fun buildBatteryNotification(context: Context, state: BatteryState, liveUpdate: 
  * @param context - app context
  * @param state - saved values and connection flag
  * @param liveUpdate - the app's Live Update switch
+ * @param others - other headsets sharing the audio
  */
-fun updateBatteryNotification(context: Context, state: BatteryState, liveUpdate: Boolean) {
+fun updateBatteryNotification(context: Context, state: BatteryState, liveUpdate: Boolean, others: List<AudioDevice> = emptyList()) {
     context.getSystemService(NotificationManager::class.java)
-        .notify(BATTERY_NOTIFICATION_ID, buildBatteryNotification(context, state, liveUpdate))
+        .notify(BATTERY_NOTIFICATION_ID, buildBatteryNotification(context, state, liveUpdate, others))
 }

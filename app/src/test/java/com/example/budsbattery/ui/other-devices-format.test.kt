@@ -1,6 +1,7 @@
 package com.example.budsbattery.ui
 
 import com.example.budsbattery.bt.AudioDevice
+import com.example.budsbattery.bt.validBattery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

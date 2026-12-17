@@ -13,7 +13,9 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
+import com.example.budsbattery.bt.AudioDevice
 import com.example.budsbattery.bt.MEDIA_PROFILE_ACTIONS
+import com.example.budsbattery.bt.connectedAudioFlow
 import com.example.budsbattery.bt.PairedDevice
 import com.example.budsbattery.bt.findConnectedBuds
 import com.example.budsbattery.bt.findProfileConnectedAudio
@@ -29,6 +31,7 @@ import com.example.budsbattery.data.saveSelectedAddress
 import com.example.budsbattery.ui.BATTERY_NOTIFICATION_ID
 import com.example.budsbattery.ui.buildBatteryNotification
 import com.example.budsbattery.ui.createBatteryChannel
+import com.example.budsbattery.ui.othersOf
 import com.example.budsbattery.ui.updateBatteryNotification
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +87,9 @@ class BatteryReadService : Service() {
     @Volatile
     private var latestState = BatteryState(snapshot = null, connected = true)
 
+    // Other headsets sharing the audio, for the notification's extra line
+    private val others = MutableStateFlow<List<AudioDevice>>(emptyList())
+
     // startForeground can't suspend, so the switch is kept current here
     @Volatile
     private var liveUpdate = true
@@ -132,6 +138,9 @@ class BatteryReadService : Service() {
         registerReceiver(disconnectReceiver, dropFilter, RECEIVER_EXPORTED)
         scope.launch { batteryStateFlow(applicationContext).collect { latestState = it } }
         scope.launch { liveUpdateFlow(applicationContext).collect { liveUpdate = it } }
+        scope.launch {
+            combine(connectedAudioFlow(applicationContext), budsAddress, ::othersOf).collect { others.value = it }
+        }
         scope.launch { drawNotification() }
         // Separate from the notification: a widget redraw can take seconds and must not hold it up
         scope.launch { batteryStateFlow(applicationContext).conflate().collect { refreshHomeSurfaces(applicationContext) } }
@@ -140,8 +149,8 @@ class BatteryReadService : Service() {
     // === NOTE: === The single place that draws the notification during a sync. Readings only save; this follows
     // the saved state, skipping states that were already replaced, so the newest one always lands
     private suspend fun drawNotification() {
-        combine(batteryStateFlow(applicationContext), liveUpdateFlow(applicationContext), ::Pair).conflate().collect { (state, live) ->
-            if (state.connected) updateBatteryNotification(this, state, live)
+        combine(batteryStateFlow(applicationContext), liveUpdateFlow(applicationContext), others, ::Triple).conflate().collect { (state, live, sharing) ->
+            if (state.connected) updateBatteryNotification(this, state, live, sharing)
             delay(NOTIFICATION_GAP_MS)
         }
     }
@@ -183,7 +192,7 @@ class BatteryReadService : Service() {
 
     // A permission revoked after the start check makes startForeground throw; stop quietly instead
     private fun enterForeground(): Boolean = try {
-        startForeground(BATTERY_NOTIFICATION_ID, buildBatteryNotification(this, foregroundState(), liveUpdate), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        startForeground(BATTERY_NOTIFICATION_ID, buildBatteryNotification(this, foregroundState(), liveUpdate, others.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         true
     } catch (error: SecurityException) {
         Log.w(TAG, "Not allowed to run in the foreground", error)

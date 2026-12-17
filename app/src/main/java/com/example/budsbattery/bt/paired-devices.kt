@@ -28,16 +28,6 @@ fun pickBuds(devices: List<PairedDevice>, preferred: String?): PairedDevice? =
         ?: devices.firstOrNull()
 
 /**
- * Lists the connected audio devices other than the main buds, such as a second pair during audio sharing.
- *
- * @param devices - connected audio devices
- * @param main - the main buds, or null when none
- * @returns every device whose address differs from the main buds, in the given order
- */
-fun otherDevices(devices: List<PairedDevice>, main: PairedDevice?): List<PairedDevice> =
-    devices.filterNot { it.address.equals(main?.address, ignoreCase = true) }
-
-/**
  * Picks where the sync goes after the tracked buds drop their Bluetooth link.
  *
  * @description True wireless buds can hand the link to the other earbud, which has its own address but the same

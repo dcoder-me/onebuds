@@ -62,6 +62,8 @@ class SetupActivity : ComponentActivity() {
         setContent {
             BudsTheme { SetupScreen() }
         }
+        // Only a fresh start shows the splash; a rotation or theme change rebuilds the screen without one
+        if (savedInstanceState == null) holdSplash(this)
     }
 
     override fun onResume() {
@@ -99,6 +101,7 @@ private fun SetupScreen() {
             NoiseCard()
             DevicesCard()
             SettingsCard()
+            AboutCard()
         }
         TopFrost(haze)
         CollapsingTitle(scroll, barCenter = BAR_CENTER, largeTop = TOP_BAR_HEIGHT, start = SCREEN_PADDING + TITLE_INSET, size = TITLE_SIZE)

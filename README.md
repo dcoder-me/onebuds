@@ -47,6 +47,16 @@ OneBuds shows your earbuds' battery and switches noise modes without opening the
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <h3>🫧 Pop-up card</h3>
+      <p>A card slides up when the buds connect, or when you tap the notification: battery and noise control in one place, closes on its own.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>👥 Audio sharing</h3>
+      <p>Play to two headsets at once, straight from the app.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <h3>⚡ Quick Settings tile</h3>
       <p>One tap from the top of the screen. Hide the app icon if you only use the tile and widgets.</p>
     </td>
@@ -56,6 +66,14 @@ OneBuds shows your earbuds' battery and switches noise modes without opening the
     </td>
   </tr>
 </table>
+
+## 🆕 What's new in 1.3.0
+
+- **Pop-up card**: slides up when the buds connect (not over the lock screen or when the app is already open), with the noise switch on it.
+- **ColorOS 16/17 look**: frosted glass, the soft edge light of system glass, and a new navy app icon.
+- **Animated splash**: the buds swing into place when the app starts.
+- **About**: the installed version, under Settings.
+- **Steadier connection**: fewer false "disconnected" states, clear "In case" labels, a spinning refresh button.
 
 ## ⚙️ How it works
 
@@ -118,7 +136,7 @@ keyPassword=…
 
 ## 🏷️ Versions
 
-Each release is a git tag (`v1.1.0`, `v1.2.0`, …) with its APK attached on the [Releases page](../../releases). The app's version lives in `app/build.gradle.kts` (`versionName`, `versionCode`).
+Each release is a git tag (`v1.1.0`, `v1.2.0`, `v1.3.0`, …) with its APK attached on the [Releases page](../../releases). The app's version lives in `app/build.gradle.kts` (`versionName`, `versionCode`), and shows in the app under **About**.
 
 ## 🧱 Built with
 

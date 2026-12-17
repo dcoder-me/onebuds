@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- How long the splash buds animate; the app holds its first frame this long so the animation finishes -->
+    <integer name="splash_ms">700</integer>
+</resources>

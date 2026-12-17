@@ -13,7 +13,8 @@ class ReconnectWaitTest {
 
     @Test
     fun `after the buds hang up it pauses, so a disconnect can stop the sync first`() {
-        assertTrue(reconnectWait(failures = 0, afterSession = true) >= 1_000L)
+        // Buds put in the case close the channel first and drop the link a few seconds later
+        assertTrue(reconnectWait(failures = 0, afterSession = true) >= 4_000L)
     }
 
     @Test

@@ -72,3 +72,19 @@ class NoiseProtocolTest {
         assertArrayEquals(hex("AA 0B 00 00 05 02 00 04 00 03 01 02 03"), encodeBatterySubscription(seq = 0))
     }
 }
+
+class NoiseSetReplyTest {
+
+    private fun bytes(text: String): ByteArray = text.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+
+    @Test
+    fun `buds refusing a mode change say so`() {
+        // Captured from a T310 with a bud in the case: set-mode reply with status 01
+        org.junit.Assert.assertEquals(BatteryFrameResult.NoiseRefused, parseBatteryFrame(bytes("AA 08 00 00 04 84 08 01 00 01")))
+    }
+
+    @Test
+    fun `an accepted mode change is not a refusal`() {
+        org.junit.Assert.assertEquals(BatteryFrameResult.Ignored, parseBatteryFrame(bytes("AA 08 00 00 04 84 08 01 00 00")))
+    }
+}

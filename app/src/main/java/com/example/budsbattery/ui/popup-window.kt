@@ -20,6 +20,9 @@ private const val BLUR_DP = 40f
 private const val BLURRED_ALPHA = 0.62f
 private const val SOLID_ALPHA = 0.94f
 private const val SETTLE_MS = 220L
+// The home screen behind gets a light frost and dim that rise and fall with the card, never on their own
+private const val SCREEN_BLUR_DP = 24f
+private const val SCREEN_DIM = 0.3f
 private const val CLOSE_MS = 260L
 private const val CLOSE_SLIDE_DP = 160f
 private const val OPEN_MS = 380L
@@ -50,7 +53,10 @@ fun fitPopupWindow(activity: Activity) {
             // Lets the closing slide carry the card below the screen edge
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
     )
-    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    // === NOTE: === the shade's blur ends on the frame this window first shows, so the
+    // frost starts full to take over from it; starting clear flashes a sharp frame
+    window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND or WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+    setBackdrop(activity, 1f)
     val blurOn = activity.windowManager.isCrossWindowBlurEnabled
     window.setBackgroundDrawable(cardBackground(activity, if (blurOn) BLURRED_ALPHA else SOLID_ALPHA))
     if (blurOn) window.setBackgroundBlurRadius(activity.dp(BLUR_DP))
@@ -94,8 +100,25 @@ fun openPopupWindow(activity: Activity) {
     ValueAnimator.ofFloat(start, 0f).apply {
         duration = OPEN_MS
         interpolator = android.view.animation.DecelerateInterpolator(2f)
-        addUpdateListener { dragPopupWindow(activity, it.animatedValue as Float) }
+        addUpdateListener {
+            dragPopupWindow(activity, it.animatedValue as Float)
+        }
         start()
+    }
+}
+
+/**
+ * Sets how much the screen behind the card is frosted and dimmed.
+ *
+ * @param activity - the pop-up activity
+ * @param amount - 0 for clear, 1 for the full light frost
+ */
+fun setBackdrop(activity: Activity, amount: Float) {
+    val window = activity.window
+    val blurOn = activity.windowManager.isCrossWindowBlurEnabled
+    window.attributes = window.attributes.apply {
+        dimAmount = SCREEN_DIM * amount
+        if (blurOn) blurBehindRadius = (activity.dp(SCREEN_BLUR_DP) * amount).toInt()
     }
 }
 
@@ -127,6 +150,7 @@ fun closePopupWindow(activity: Activity, from: Float = 0f) {
             val progress = it.animatedFraction
             dragPopupWindow(activity, from + (slide - from).coerceAtLeast(0f) * progress)
             window.attributes = window.attributes.apply { alpha = 1f - progress }
+            setBackdrop(activity, 1f - progress)
             if (blurOn) window.setBackgroundBlurRadius((blur * (1f - progress)).toInt())
         }
         doOnEnd {

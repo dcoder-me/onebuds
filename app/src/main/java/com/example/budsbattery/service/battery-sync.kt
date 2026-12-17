@@ -60,7 +60,7 @@ private const val MESSAGE_STREAM_MAX_REFUSALS = 3
 suspend fun runBatterySync(context: Context, adapter: BluetoothAdapter, address: String, refreshes: Flow<Unit>): Nothing =
     coroutineScope {
         val routes = LiveRoutes(context)
-        launch { syncOverMessageStream(adapter, address, routes) }
+        launch { syncOverMessageStream(context, adapter, address, routes) }
         launch { syncOverVendorChannel(context, adapter, address, refreshes, routes) }
         launch { syncOverFastPair(context, adapter, refreshes, routes) }
         // Any route may give up (not offered, no permission); the sync still lives until the buds disconnect
@@ -88,20 +88,27 @@ private class LiveRoutes(private val context: Context) {
 
 // === NOTE: === The Message Stream reconnected every few seconds beside a working vendor channel, so it runs only
 // while that channel is closed; collectLatest closes the stream the moment the channel answers again
-private suspend fun syncOverMessageStream(adapter: BluetoothAdapter, address: String, routes: LiveRoutes) {
+private suspend fun syncOverMessageStream(context: Context, adapter: BluetoothAdapter, address: String, routes: LiveRoutes) {
     routes.open.map { routeNeeded(it, ReadSource.MESSAGE_STREAM) }.distinctUntilChanged().collectLatest { needed ->
-        if (needed) readMessageStream(adapter, address, routes)
+        if (needed) readMessageStream(context, adapter, address, routes)
     }
 }
 
-private suspend fun readMessageStream(adapter: BluetoothAdapter, address: String, routes: LiveRoutes) {
+private suspend fun readMessageStream(context: Context, adapter: BluetoothAdapter, address: String, routes: LiveRoutes) {
     var refusals = 0
     var failures = 0
     // Cancelled mid-session when the vendor channel answers; the route must still leave the live set,
     // or it would hold back the broadcast scan as if it were open
     try {
+        // This route starts the moment the vendor channel closes, which is often the buds leaving: pause first so
+        // the disconnect can end the sync before anything dials
+        delay(AFTER_SESSION_WAIT_MS)
         while (refusals < MESSAGE_STREAM_MAX_REFUSALS) {
             delay(RECONNECT_WAITS_MS[failures.coerceAtMost(RECONNECT_WAITS_MS.lastIndex)])
+            if (!budsStillConnected(context, adapter, address)) {
+                failures++
+                continue
+            }
             val socket = connectMessageStream(adapter, address)
             if (socket == null) refusals++
             val heard = socket != null && runMessageStream(socket) { routes.publish(it, ReadSource.MESSAGE_STREAM) }
@@ -140,6 +147,11 @@ private suspend fun syncOverVendorChannel(
     var afterSession = false
     while (true) {
         delay(reconnectWait(failures, afterSession))
+        if (!budsStillConnected(context, adapter, address)) {
+            afterSession = false
+            failures++
+            continue
+        }
         val socket = connectToBuds(adapter, address)
         val heard = socket != null && runSessionWithTimeout(socket, requests, noiseModeRequests, reports) {
             routes.publish(it, ReadSource.VENDOR_CHANNEL)

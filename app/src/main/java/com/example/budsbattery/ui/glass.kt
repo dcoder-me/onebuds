@@ -53,8 +53,8 @@ private val ROW_PADDING_V = 12.dp
 private val ROW_GAP = 12.dp
 private val LEADING_SIZE = 24.dp
 private val EDGE = 1.dp
-// Measured on Control Center tiles and the Clock tab bar: top rim +45 levels, sides ~0, and light rising
-// ~13dp from the bottom edge (+37 at the edge). Solid list cards in Settings and Clock have none of it.
+// Measured on Control Center tiles and the Clock tab bar: top rim about +21 levels, sides ~0, and light rising
+// ~13dp from the bottom edge (about +36 at the edge). Solid list cards in Settings and Clock have none of it.
 private const val EDGE_SIDE_START = 0.25f
 private const val EDGE_MIDDLE = 0.5f
 private const val EDGE_SIDE_END = 0.75f

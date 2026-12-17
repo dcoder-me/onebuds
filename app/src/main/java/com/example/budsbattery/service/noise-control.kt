@@ -1,6 +1,11 @@
 package com.example.budsbattery.service
 
 import android.content.Context
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.example.budsbattery.R
+import android.widget.Toast
+import com.example.budsbattery.data.saveNoiseMode
 import com.example.budsbattery.data.NoiseMode
 import com.example.budsbattery.data.readBatteryState
 import com.example.budsbattery.ui.nextNoiseMode
@@ -32,7 +37,32 @@ fun requestNoiseMode(mode: NoiseMode) {
  * @param mode - mode tapped; null steps to the next mode after the current one
  */
 suspend fun pickNoiseMode(context: Context, mode: NoiseMode? = null) {
-    val current = noiseModeOf(readBatteryState(context)) ?: return
-    val target = mode ?: nextNoiseMode(current)
-    if (target != current) requestNoiseMode(target)
+    val target = noiseTapTarget(noiseModeOf(readBatteryState(context)), mode) ?: return
+    requestNoiseMode(target)
+    // Shown at once, so the button answers the tap like a switch; the buds' own report replaces it moments later
+    saveNoiseMode(context, target)
+}
+
+/**
+ * The mode a tap asks for.
+ *
+ * @param current - the mode the buds report, or null before they say
+ * @param tapped - the mode tapped, or null to step to the next one
+ * @returns the mode to switch to, or null when the tap should do nothing
+ */
+fun noiseTapTarget(current: NoiseMode?, tapped: NoiseMode?): NoiseMode? {
+    if (current == null) return null
+    val target = tapped ?: nextNoiseMode(current)
+    return target.takeIf { it != current }
+}
+
+/**
+ * Tells the user the buds kept their mode, so a tap that changed nothing never feels ignored.
+ *
+ * @param context - app context
+ */
+suspend fun showNoiseRefused(context: Context) {
+    withContext(Dispatchers.Main) {
+        Toast.makeText(context, context.getString(R.string.noise_refused), Toast.LENGTH_SHORT).show()
+    }
 }

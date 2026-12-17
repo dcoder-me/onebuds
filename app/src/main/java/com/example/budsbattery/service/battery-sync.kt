@@ -141,6 +141,10 @@ private suspend fun syncOverVendorChannel(
             publishPlacement(context, inCase)
         },
         onBudPlaces = { left, right -> saveBudPlaces(context, left, right) },
+        onNoiseRefused = {
+            Log.d(TAG, "Buds refused the noise mode change")
+            showNoiseRefused(context)
+        },
         onNoise = { mode ->
             Log.d(TAG, "Noise mode: $mode")
             saveNoiseMode(context, mode)

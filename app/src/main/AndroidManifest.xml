@@ -3,6 +3,8 @@
 
     <uses-feature android:name="android.software.companion_device_setup" />
 
+    <!-- A tick when a notification button is tapped; granted without a prompt -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Only to hear the Fast Pair battery broadcast; never used to find location -->
     <uses-permission

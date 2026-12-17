@@ -7,6 +7,7 @@ import com.example.budsbattery.data.NoiseMode
 private const val COMMAND_NOISE_QUERY = 0x010C
 internal const val COMMAND_NOISE_REPLY = 0x810C
 private const val COMMAND_NOISE_SET = 0x0404
+internal const val COMMAND_NOISE_SET_REPLY = 0x8404
 
 private const val ACTION_CURRENT_MODE = 0x01
 private const val TYPE_MAIN = 0x01
@@ -38,6 +39,12 @@ fun encodeNoiseQuery(seq: Int): ByteArray =
  */
 fun encodeNoiseSet(seq: Int, mode: NoiseMode): ByteArray =
     encodeFrame(COMMAND_NOISE_SET, seq, byteArrayOf(ACTION_CURRENT_MODE.toByte(), TYPE_MAIN.toByte(), WIRE_VALUES.getValue(mode).toByte()))
+
+// One status byte: 00 accepted (the mode report follows on its own), anything else refused
+internal fun parseNoiseSetReply(payload: ByteArray): BatteryFrameResult {
+    val status = payload.firstOrNull()?.unsigned() ?: return BatteryFrameResult.Ignored
+    return if (status == PAYLOAD_STATUS_OK) BatteryFrameResult.Ignored else BatteryFrameResult.NoiseRefused
+}
 
 internal fun parseNoiseReply(payload: ByteArray): BatteryFrameResult {
     if (payload.size < REPLY_BYTES) return rejected("Noise payload too short")

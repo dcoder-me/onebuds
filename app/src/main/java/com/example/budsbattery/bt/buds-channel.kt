@@ -98,6 +98,7 @@ data class BudsReports(
     // Each bud's place: true in the case, false out of it, null when the frame doesn't name that bud
     val onBudPlaces: suspend (left: Boolean?, right: Boolean?) -> Unit = { _, _ -> },
     val onNoise: suspend (NoiseMode) -> Unit = {},
+    val onNoiseRefused: suspend () -> Unit = {},
 )
 
 /**
@@ -252,6 +253,7 @@ private suspend fun handleFrame(
             reports.onBudPlaces(result.leftInCase, result.rightInCase)
         }
         is BatteryFrameResult.Noise -> reports.onNoise(result.mode)
+        BatteryFrameResult.NoiseRefused -> reports.onNoiseRefused()
         is BatteryFrameResult.Rejected -> Log.w(TAG, "Rejected frame (${result.reason}): ${frame.toHex()}")
         BatteryFrameResult.Ignored -> Unit
     }

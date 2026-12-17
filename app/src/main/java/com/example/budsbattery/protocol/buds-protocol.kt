@@ -64,6 +64,9 @@ sealed interface BatteryFrameResult {
     // The noise mode the buds are in now, from a reply or from a long press on a bud
     data class Noise(val mode: NoiseMode) : BatteryFrameResult
     data class Rejected(val reason: String) : BatteryFrameResult
+
+    // The buds said no to a noise mode change, so the mode stays as it was
+    data object NoiseRefused : BatteryFrameResult
     data object Ignored : BatteryFrameResult
 }
 
@@ -140,7 +143,7 @@ fun parseBatteryFrame(frame: ByteArray): BatteryFrameResult {
     if (body[0].unsigned() and FRAGMENT_STATE_MASK != FRAGMENT_WHOLE) return rejected("Fragment of a split message")
     if (body[1].unsigned() != HEADER_RESERVED) return rejected("Unexpected header 0x%04X".format(readShortLe(body, 0)))
     val command = readShortLe(body, 2)
-    if (command !in setOf(COMMAND_BATTERY_REPLY, COMMAND_SUBSCRIPTION_PUSH, COMMAND_STATUS_REPLY, COMMAND_NOISE_REPLY)) {
+    if (command !in setOf(COMMAND_BATTERY_REPLY, COMMAND_SUBSCRIPTION_PUSH, COMMAND_STATUS_REPLY, COMMAND_NOISE_REPLY, COMMAND_NOISE_SET_REPLY)) {
         return BatteryFrameResult.Ignored
     }
     if (readShortLe(body, 5) != body.size - HEADER_BYTES) return rejected("Payload length mismatch")
@@ -150,6 +153,7 @@ fun parseBatteryFrame(frame: ByteArray): BatteryFrameResult {
     return when {
         command == COMMAND_STATUS_REPLY -> parsePlacement(payload)
         command == COMMAND_NOISE_REPLY -> parseNoiseReply(payload)
+        command == COMMAND_NOISE_SET_REPLY -> parseNoiseSetReply(payload)
         command == COMMAND_BATTERY_REPLY -> parseBatteryPayload(payload)
         payload.firstOrNull()?.unsigned() == SUBSCRIPTION_BATTERY -> parseBatteryPairs(payload)
         payload.firstOrNull()?.unsigned() == SUBSCRIPTION_STATUS -> parsePlacement(payload)

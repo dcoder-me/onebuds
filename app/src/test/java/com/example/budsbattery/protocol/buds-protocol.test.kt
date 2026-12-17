@@ -58,7 +58,7 @@ class BudsProtocolTest {
         // Left (01) = in case (00), right (02) = out of ear (01)
         val frame = hex("AA 0D 00 00 09 81 00 06 00 00 02 01 00 02 01")
 
-        assertEquals(BatteryFrameResult.Placement(budInCase = true), parseBatteryFrame(frame))
+        assertEquals(BatteryFrameResult.Placement(budInCase = true, leftInCase = true, rightInCase = false), parseBatteryFrame(frame))
     }
 
     @Test
@@ -66,7 +66,15 @@ class BudsProtocolTest {
         // Left = out of ear (01), right = ready (03)
         val frame = hex("AA 0D 00 00 04 02 00 06 00 02 02 01 01 02 03")
 
-        assertEquals(BatteryFrameResult.Placement(budInCase = false), parseBatteryFrame(frame))
+        assertEquals(BatteryFrameResult.Placement(budInCase = false, leftInCase = false, rightInCase = false), parseBatteryFrame(frame))
+    }
+
+    @Test
+    fun `a status naming only one bud leaves the other unknown`() {
+        // Right (02) = in case (00); left not mentioned
+        val frame = hex("AA 0B 00 00 04 02 00 04 00 02 01 02 00")
+
+        assertEquals(BatteryFrameResult.Placement(budInCase = true, leftInCase = null, rightInCase = true), parseBatteryFrame(frame))
     }
 
     @Test

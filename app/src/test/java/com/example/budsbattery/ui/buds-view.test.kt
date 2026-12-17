@@ -126,3 +126,30 @@ class StaleViewTest {
         assertEquals(false, stale.waiting)
     }
 }
+
+class BudPlaceTest {
+
+    @Test
+    fun `each bud carries where the buds say it is while connected`() {
+        val state = stateOf(savedAt = NOW_MS, connected = true, budInCase = true)
+            .copy(leftInCase = true, rightInCase = false)
+        val view = budsViewOf(state, NOW_MS)
+
+        assertEquals(true, view.left!!.inCase)
+        assertEquals(false, view.right!!.inCase)
+    }
+
+    @Test
+    fun `a disconnected bud has no place, since nobody is reporting it`() {
+        val state = stateOf(savedAt = NOW_MS - HOUR_MS, connected = false).copy(leftInCase = true)
+
+        assertNull(budsViewOf(state, NOW_MS).left!!.inCase)
+    }
+
+    @Test
+    fun `labels say in case or out of case, and nothing when unknown`() {
+        assertEquals("In case", placeLabel(true))
+        assertEquals("Out of case", placeLabel(false))
+        assertNull(placeLabel(null))
+    }
+}

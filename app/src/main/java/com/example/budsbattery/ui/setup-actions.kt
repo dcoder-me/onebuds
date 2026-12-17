@@ -21,6 +21,7 @@ import com.example.budsbattery.bt.PairedDevice
 import com.example.budsbattery.bt.associationAddress
 import com.example.budsbattery.bt.buildBudsAssociationRequest
 import com.example.budsbattery.bt.findConnectedBuds
+import com.example.budsbattery.bt.preferredBudsAddress
 import com.example.budsbattery.bt.saveAssociation
 import com.example.budsbattery.data.saveSelectedAddress
 import com.example.budsbattery.service.hasBluetoothPermission
@@ -61,7 +62,7 @@ fun openAppSettings(context: Context) {
 suspend fun detectBuds(context: Context): PairedDevice? {
     val adapter = adapterOf(context) ?: return null
     if (!hasBluetoothPermission(context)) return null
-    val buds = findConnectedBuds(context, adapter) ?: return null
+    val buds = findConnectedBuds(context, adapter, preferredBudsAddress(context)) ?: return null
     saveSelectedAddress(context, buds.address)
     return buds
 }

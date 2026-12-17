@@ -8,6 +8,7 @@ import android.companion.ObservingDevicePresenceRequest
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.example.budsbattery.data.readSelectedAddress
 import com.example.budsbattery.data.saveSelectedAddress
 
 private const val TAG = "BudsAssociation"
@@ -62,3 +63,19 @@ private fun observePresence(manager: CompanionDeviceManager, info: AssociationIn
  * @returns the address as "AA:BB:CC:DD:EE:FF", or null if the association has none
  */
 fun associationAddress(info: AssociationInfo): String? = info.deviceMacAddress?.toString()
+
+/**
+ * Reads the address of the buds the user linked, the ones that win when two headsets are connected.
+ *
+ * @param context - any context
+ * @returns the linked buds' MAC address, else the last saved buds, else null before setup
+ */
+suspend fun preferredBudsAddress(context: Context): String? {
+    val linked = try {
+        context.getSystemService(CompanionDeviceManager::class.java)?.myAssociations?.firstNotNullOfOrNull(::associationAddress)
+    } catch (error: SecurityException) {
+        Log.w(TAG, "Associations not readable", error)
+        null
+    }
+    return linked ?: readSelectedAddress(context)
+}

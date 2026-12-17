@@ -16,8 +16,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.example.budsbattery.bt.MEDIA_PROFILE_ACTIONS
 import com.example.budsbattery.bt.PairedDevice
 import com.example.budsbattery.bt.findConnectedBuds
-import com.example.budsbattery.bt.findProfileConnectedBuds
+import com.example.budsbattery.bt.findProfileConnectedAudio
 import com.example.budsbattery.bt.isLeaving
+import com.example.budsbattery.bt.linkMoveTarget
+import com.example.budsbattery.bt.preferredBudsAddress
 import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.batteryStateFlow
 import com.example.budsbattery.data.isSelectedDevice
@@ -73,6 +75,10 @@ class BatteryReadService : Service() {
 
     // A new address restarts the routes on it, for buds whose other earbud takes over the link
     private val budsAddress = MutableStateFlow<String?>(null)
+
+    // The name tells the other earbud of this pair apart from a second headset during audio sharing
+    @Volatile
+    private var budsName: String = ""
 
     // Kept current so a repeat start (tile tap, card open) re-posts real values, not "Reading…"
     @Volatile
@@ -145,10 +151,11 @@ class BatteryReadService : Service() {
     // means the buds are gone; a different address means the other earbud now holds the link
     private suspend fun onLinkDropped() {
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
-        val buds = adapter?.let { awaitGone(PROFILE_RECHECK_WAITS_MS) { findProfileConnectedBuds(this, it) } }
+        val tracked = PairedDevice(budsName, budsAddress.value ?: return)
+        val buds = adapter?.let { awaitGone(PROFILE_RECHECK_WAITS_MS) { linkMoveTarget(tracked, findProfileConnectedAudio(this, it)) } }
         when {
             buds == null -> onBudsLeft("Link dropped and no audio profile has the buds")
-            buds.address != budsAddress.value -> {
+            !buds.address.equals(tracked.address, ignoreCase = true) -> {
                 Log.d(TAG, "Link moved to ${buds.address}")
                 saveSelectedAddress(this, buds.address)
                 budsAddress.value = buds.address
@@ -194,7 +201,7 @@ class BatteryReadService : Service() {
     // The Bluetooth link comes up a moment before the audio profiles, so look a few times before giving up
     private suspend fun awaitConnectedBuds(adapter: BluetoothAdapter): PairedDevice? {
         repeat(DETECT_ATTEMPTS) { attempt ->
-            findConnectedBuds(this, adapter)?.let { return it }
+            findConnectedBuds(this, adapter, preferredBudsAddress(this))?.let { return it }
             if (attempt < DETECT_ATTEMPTS - 1) delay(DETECT_WAIT_MS)
         }
         return null
@@ -210,6 +217,7 @@ class BatteryReadService : Service() {
         }
         saveSelectedAddress(this, buds.address)
         saveConnected(this, true)
+        budsName = buds.name
         budsAddress.value = buds.address
         try {
             budsAddress.filterNotNull().collectLatest { address -> runBatterySync(applicationContext, adapter, address, refreshes) }

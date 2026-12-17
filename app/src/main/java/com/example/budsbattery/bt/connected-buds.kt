@@ -27,31 +27,40 @@ private val BLUETOOTH_OUTPUT_TYPES = setOf(
 )
 
 /**
- * Finds the audio device connected right now: Bluetooth profile proxies first, then the phone's audio outputs.
+ * Lists every audio device connected right now: Bluetooth profile proxies first, then the phone's audio outputs.
  *
  * @param context - any context
  * @param adapter - Bluetooth adapter of the phone
- * @returns the connected buds, likely buds first by name, or null when no audio device is connected
+ * @returns connected audio devices, one entry per address; empty when none
  */
-suspend fun findConnectedBuds(context: Context, adapter: BluetoothAdapter): PairedDevice? {
+suspend fun findConnectedAudio(context: Context, adapter: BluetoothAdapter): List<PairedDevice> {
     // Second official source: some phones keep the profile list empty while audio still routes to the buds
     val devices = (onAudioProfiles(context, adapter) + bluetoothAudioOutputs(context)).distinctBy { it.address.uppercase() }
     Log.d(TAG, "Connected audio devices: $devices")
-    return pickBuds(devices)
+    return devices
 }
 
 /**
- * Finds the buds by their audio profile state alone, the source Android itself updates before the link drops.
+ * Finds the main buds connected right now.
+ *
+ * @param context - any context
+ * @param adapter - Bluetooth adapter of the phone
+ * @param preferred - MAC address of the linked buds, which win over any other connected headset
+ * @returns the connected buds, or null when no audio device is connected
+ */
+suspend fun findConnectedBuds(context: Context, adapter: BluetoothAdapter, preferred: String?): PairedDevice? =
+    pickBuds(findConnectedAudio(context, adapter), preferred)
+
+/**
+ * Lists the devices still connected on an audio profile, the source Android itself updates before the link drops.
  *
  * @description Used to confirm a link drop. The audio output list can lag a real disconnect, so it is left out.
  * @param context - any context
  * @param adapter - Bluetooth adapter of the phone
- * @returns the buds still connected on an audio profile, or null when none is
+ * @returns devices still connected on an audio profile; empty when none
  */
-suspend fun findProfileConnectedBuds(context: Context, adapter: BluetoothAdapter): PairedDevice? =
-    pickBuds(onAudioProfiles(context, adapter).distinctBy { it.address.uppercase() })
-
-private fun pickBuds(devices: List<PairedDevice>): PairedDevice? = devices.firstOrNull { looksLikeBuds(it.name) } ?: devices.firstOrNull()
+suspend fun findProfileConnectedAudio(context: Context, adapter: BluetoothAdapter): List<PairedDevice> =
+    onAudioProfiles(context, adapter).distinctBy { it.address.uppercase() }
 
 // Asked side by side: one at a time, each silent profile cost its full timeout before the next began
 private suspend fun onAudioProfiles(context: Context, adapter: BluetoothAdapter): List<PairedDevice> = coroutineScope {

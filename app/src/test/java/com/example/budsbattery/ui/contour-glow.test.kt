@@ -24,4 +24,18 @@ class ContourGlowTest {
         assertTrue(edge.alpha > 0f)
         assertEquals(0f, inside.alpha)
     }
+
+    // Native ColorOS glass on a dark fill: top rim about +21 levels, bottom (glow and rim together) about +36,
+    // out of the ~224 left above the fill. The edge stays a hint, never a lit outline.
+    @Test
+    fun `the dark rim is no brighter than native glass`() {
+        val palette = DARK_PALETTE
+        assertTrue(palette.edgeTop.alpha <= NATIVE_TOP)
+        assertTrue(palette.edgeBottom.alpha + palette.glowBottom.alpha <= NATIVE_BOTTOM)
+    }
+
+    private companion object {
+        const val NATIVE_TOP = 21f / 224f
+        const val NATIVE_BOTTOM = 36f / 224f
+    }
 }

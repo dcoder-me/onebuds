@@ -111,3 +111,18 @@ class BudsViewTest {
         assertEquals("Connecting…", budsViewOf(BatteryState(snapshot = null, connected = true), NOW_MS).status)
     }
 }
+
+class StaleViewTest {
+
+    @Test
+    fun `while connecting the panel keeps the last buds, dimmed, and drops the case`() {
+        val shown = budsViewOf(stateOf(savedAt = NOW_MS, connected = true), NOW_MS)
+        val stale = shown.asStale()
+
+        assertEquals(shown.left!!.level, stale.left!!.level)
+        assertEquals(false, stale.left!!.live)
+        assertEquals(false, stale.right!!.live)
+        assertNull(stale.case)
+        assertEquals(false, stale.waiting)
+    }
+}

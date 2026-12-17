@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
+import android.media.MediaRouter2
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -149,3 +150,32 @@ fun showToast(context: Context, messageRes: Int) {
 }
 
 private fun adapterOf(context: Context): BluetoothAdapter? = context.getSystemService(BluetoothManager::class.java)?.adapter
+
+// === NOTE: === Android's own audio sharing page; not in the SDK, so a phone without it gets Bluetooth settings
+private const val ACTION_AUDIO_SHARING = "com.android.settings.BLUETOOTH_AUDIO_SHARING_SETTINGS"
+
+/**
+ * Opens the system output switcher, where ColorOS keeps its "Audio sharing" button.
+ *
+ * @description Only the system can start audio sharing. ColorOS puts it in the media output panel (it works with
+ * classic Bluetooth buds), while Android's own sharing page needs LE Audio buds, so that page is only the fallback.
+ * @param context - activity context
+ */
+fun openAudioSharing(context: Context) {
+    val shown = try {
+        MediaRouter2.getInstance(context).showSystemOutputSwitcher()
+    } catch (error: SecurityException) {
+        false
+    }
+    if (!shown) openSharingSettings(context)
+}
+
+private fun openSharingSettings(context: Context) {
+    try {
+        context.startActivity(Intent(ACTION_AUDIO_SHARING))
+    } catch (error: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+    } catch (error: SecurityException) {
+        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+    }
+}

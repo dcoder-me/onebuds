@@ -6,8 +6,14 @@ import android.companion.CompanionDeviceManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,11 +22,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.budsbattery.R
 import com.example.budsbattery.bt.PairedDevice
@@ -31,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val CHIP_ICON_SIZE = 18.dp
+private val DOT_SIZE = 7.dp
 private const val DETECT_ATTEMPTS = 3
 private const val DETECT_WAIT_MS = 2_000L
 
@@ -103,28 +112,42 @@ fun BudsChip(modifier: Modifier = Modifier) {
         }
     }
     val current = buds
-    AssistChip(
-        modifier = modifier,
-        onClick = {
-            when {
-                current == null -> scope.launch {
-                    refresh()
-                    if (buds == null) showToast(context, R.string.connect_buds_first)
-                }
-                !linked -> link(current)
-                else -> scope.launch { refresh() }
+    val onTap: () -> Unit = {
+        when {
+            current == null -> scope.launch {
+                refresh()
+                if (buds == null) showToast(context, R.string.connect_buds_first)
             }
-        },
-        label = { Text(chipLabel(current, linked)) },
-        leadingIcon = {
-            Icon(painterResource(R.drawable.ic_buds), contentDescription = null, modifier = Modifier.size(CHIP_ICON_SIZE))
-        },
-    )
+            !linked -> link(current)
+            else -> scope.launch { refresh() }
+        }
+    }
+    GlassCapsule(label = chipLabel(current, linked), active = current != null, modifier = modifier, onClick = onTap)
+}
+
+// Glass capsule with a status dot: green while the buds are here, grey while the app looks for them
+@Composable
+private fun GlassCapsule(label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = LocalOsPalette.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .jelly()
+            .glass(CircleShape)
+            .touchGlow(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Box(Modifier.size(DOT_SIZE).background(if (active) palette.battery else palette.secondary, CircleShape))
+        Icon(painterResource(R.drawable.ic_buds), contentDescription = null, tint = palette.label, modifier = Modifier.size(CHIP_ICON_SIZE))
+        Text(label, fontSize = 14.sp, color = palette.label)
+    }
 }
 
 @Composable
 private fun chipLabel(buds: PairedDevice?, linked: Boolean): String = when {
     buds == null -> stringResource(R.string.chip_detect)
-    linked -> stringResource(R.string.chip_linked, buds.name)
+    linked -> buds.name
     else -> stringResource(R.string.chip_link, buds.name)
 }

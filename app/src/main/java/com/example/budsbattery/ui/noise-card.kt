@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.NoiseMode
 import com.example.budsbattery.data.batteryStateFlow
@@ -57,21 +56,22 @@ fun NoiseCard() {
     }
     val shown = pending ?: reported
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
-            PanelCardHeader(TITLE, if (state.connected) formatNoiseSubtitle(state) else CONNECT_FIRST)
-            NoiseSelector(
-                selected = shown,
-                enabled = state.connected,
-                onSelect = { mode ->
-                    pending = mode
-                    requestNoiseMode(mode)
-                },
-            )
-            ModeName(shown)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionLabel(TITLE)
+        GroupCard {
+            Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
+                // The mode name already sits under the selector; this line only explains a dimmed one
+                if (!state.connected) Text(CONNECT_FIRST, fontSize = 13.sp, color = LocalOsPalette.current.secondary)
+                NoiseSelector(
+                    selected = shown,
+                    enabled = state.connected,
+                    onSelect = { mode ->
+                        pending = mode
+                        requestNoiseMode(mode)
+                    },
+                )
+                ModeName(shown)
+            }
         }
     }
 }
@@ -93,13 +93,15 @@ private fun ModeName(mode: NoiseMode?) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = target?.let(::noiseLabel).orEmpty(),
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                color = LocalOsPalette.current.label,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = target?.let(::noiseHint).orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                color = LocalOsPalette.current.secondary,
                 textAlign = TextAlign.Center,
             )
         }

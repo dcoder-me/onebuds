@@ -37,7 +37,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.budsbattery.R
 import kotlin.math.roundToInt
 
@@ -50,7 +53,6 @@ private val BOX_CORNER = 24.dp
 private val BOX_PADDING = 14.dp
 private val BOX_GAP = 8.dp
 private const val FULL_PERCENT = 100f
-private const val TRACK_ALPHA = 0.14f
 private const val OLD_ALPHA = 0.55f
 private const val FILL_MS = 900
 private const val PULSE_MS = 700
@@ -111,7 +113,7 @@ private fun RowScope.PartBox(visible: Boolean, content: @Composable () -> Unit) 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(BOX_CORNER))
+                .background(LocalOsPalette.current.glass, RoundedCornerShape(BOX_CORNER))
                 .padding(vertical = BOX_PADDING),
         ) { content() }
     }
@@ -139,7 +141,9 @@ private fun PartGauge(
     // Starts empty and fills to the level, like the AirPods card; refills smoothly on every change
     val fill = remember { Animatable(0f) }
     LaunchedEffect(percent) { fill.animateTo(percent / FULL_PERCENT, tween(FILL_MS, easing = FastOutSlowInEasing)) }
-    val ringColor = if (percent <= LOW_PERCENT && part != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val palette = LocalOsPalette.current
+    // Battery is green in ColorOS, blue stays for things you can switch
+    val ringColor = if (percent <= LOW_PERCENT && part != null) palette.low else palette.battery
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -149,14 +153,15 @@ private fun PartGauge(
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(gaugeSize)) {
             if (waiting) {
                 // Spins while this connection has no values yet, instead of showing old ones
-                CircularProgressIndicator(modifier = Modifier.size(gaugeSize), strokeWidth = stroke)
+                CircularProgressIndicator(modifier = Modifier.size(gaugeSize), strokeWidth = stroke, color = palette.battery, trackColor = palette.divider)
             } else {
                 CircularProgressIndicator(
                     progress = { fill.value },
                     modifier = Modifier.size(gaugeSize),
                     color = ringColor,
                     strokeWidth = stroke,
-                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TRACK_ALPHA),
+                    trackColor = palette.divider,
+                    strokeCap = StrokeCap.Round,
                 )
             }
             Icon(
@@ -170,10 +175,12 @@ private fun PartGauge(
             if (part?.level?.charging == true) ChargingBolt()
             Text(
                 text = if (part == null) stringResource(R.string.unknown_level) else "${(fill.value * FULL_PERCENT).roundToInt()}%",
-                style = MaterialTheme.typography.titleMedium,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.label,
             )
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 13.sp, color = palette.secondary)
     }
 }
 
@@ -186,5 +193,5 @@ private fun ChargingBolt() {
         animationSpec = infiniteRepeatable(tween(PULSE_MS), RepeatMode.Reverse),
         label = "bolt",
     )
-    Text("⚡", color = MaterialTheme.colorScheme.primary, modifier = Modifier.alpha(alpha))
+    Text("⚡", color = LocalOsPalette.current.battery, modifier = Modifier.alpha(alpha))
 }

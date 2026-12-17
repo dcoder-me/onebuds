@@ -32,6 +32,17 @@
     <string name="show_app_icon">Show app icon</string>
     <string name="show_app_icon_body">Off hides it from the home screen. Long-press the tile to come back here.</string>
 
+    <string name="refresh">Refresh battery</string>
+    <string name="audio_sharing">Audio sharing</string>
+    <string name="audio_sharing_body">Play to two headsets at once</string>
+    <string name="section_noise">Noise control</string>
+    <string name="section_devices">Connected devices</string>
+    <string name="section_settings">Settings</string>
+    <string name="device_in_use">In use</string>
+    <string name="device_connected">Connected</string>
+    <string name="device_battery">Battery %1$d%%</string>
+    <string name="no_devices">No headset connected</string>
+
     <string name="connect_buds_first">Connect your buds first</string>
     <string name="allow_permissions_first">Allow permissions first</string>
     <string name="allow_in_settings">Allow Bluetooth in Settings</string>

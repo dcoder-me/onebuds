@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -67,18 +68,22 @@ private const val SLIDE_MS = 350
 private const val CLOCK_TICK_MS = 30_000L
 private const val FLING_CLOSE_VELOCITY = 1_200f
 private const val HANDLE_ALPHA = 0.4f
-private const val GLASS_CARD_ALPHA = 0.78f
+// Nearly solid: with no window blur behind it, a thinner glass let busy wallpapers fight the text
+private const val GLASS_CARD_ALPHA = 0.92f
 private val CARD_MARGIN = 12.dp
+// ColorOS floats bottom panels clear of the gesture bar, not resting on it
+private val CARD_BOTTOM_MARGIN = 16.dp
+private val SECTION_GAP = 18.dp
 private val CARD_PADDING = 20.dp
 private val CARD_CORNER = 32.dp
-private val CARD_ELEVATION = 8.dp
 private val HANDLE_WIDTH = 32.dp
 private val HANDLE_HEIGHT = 4.dp
 private val SWIPE_CLOSE_DISTANCE = 72.dp
 
 /**
  * AirPods-style card that slides up from the bottom. Opened from the tile or the notification.
- * No backdrop and no buttons: swipe it down or tap outside to close; it hides by itself after a few seconds.
+ * No backdrop: swipe it down or tap outside to close. It hides by itself a few seconds after the last touch,
+ * and carries the noise switch so the common action needs no trip into the app.
  */
 class BudsPopupActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -122,8 +127,10 @@ private fun PopupScreen(onClosed: () -> Unit) {
         }
     }
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        shown = true
+    // Every touch restarts the countdown, so the card never slides away mid-use
+    var touchedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { shown = true }
+    LaunchedEffect(touchedAt) {
         delay(AUTO_CLOSE_MS)
         shown = false
     }
@@ -146,13 +153,15 @@ private fun PopupScreen(onClosed: () -> Unit) {
             enter = slideInVertically(tween(SLIDE_MS)) { it } + fadeIn(),
             exit = slideOutVertically(tween(SLIDE_MS)) { it } + fadeOut(),
         ) {
-            PopupCard(view = budsViewOf(state, now), othersLine = othersLine(), onDismiss = { shown = false })
+            PopupCard(view = budsViewOf(state, now), othersLine = othersLine(), onDismiss = { shown = false }) {
+                PopupNoise(state, onTouched = { touchedAt = System.currentTimeMillis() })
+            }
         }
     }
 }
 
 @Composable
-private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit) {
+private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit, actions: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val dragOffset = remember { Animatable(0f) }
     val closeDistance = with(LocalDensity.current) { SWIPE_CLOSE_DISTANCE.toPx() }
@@ -162,13 +171,17 @@ private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit
     val shape = RoundedCornerShape(CARD_CORNER)
     Card(
         shape = shape,
-        // See-through over the blurred app behind, the ColorOS dialog glass
-        colors = CardDefaults.cardColors(containerColor = LocalOsPalette.current.card.copy(alpha = GLASS_CARD_ALPHA)),
-        elevation = CardDefaults.cardElevation(defaultElevation = CARD_ELEVATION),
+        // === NOTE: === A see-through container matches no theme colour, so Compose would fall back to black text
+        colors = CardDefaults.cardColors(
+            containerColor = LocalOsPalette.current.card.copy(alpha = GLASS_CARD_ALPHA),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        // === NOTE: === No shadow: through the see-through glass it showed as a dark square behind the rounded card
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(CARD_MARGIN)
+            .padding(start = CARD_MARGIN, end = CARD_MARGIN, bottom = CARD_BOTTOM_MARGIN)
             .offset { IntOffset(0, dragOffset.value.roundToInt()) }
             .border(0.6.dp, LocalOsPalette.current.glassEdge, shape)
             .draggable(
@@ -181,16 +194,32 @@ private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit
             // Taps on the card must not fall through and close it
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
     ) {
-        Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
             DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))
-            Column {
-                Text(stringResource(R.string.app_subtitle), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(view.status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.app_subtitle), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(view.status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 othersLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = LocalOsPalette.current.battery) }
             }
             BudsPanel(view)
+            actions()
         }
     }
+}
+
+// Only while connected: a dimmed switch on a card that closes by itself just invites a dead tap
+@Composable
+private fun PopupNoise(state: BatteryState, onTouched: () -> Unit) {
+    if (!state.connected) return
+    val (shown, pick) = rememberNoisePick(noiseModeOf(state))
+    NoiseSelector(
+        selected = shown,
+        enabled = true,
+        onSelect = { mode ->
+            onTouched()
+            pick(mode)
+        },
+    )
 }
 
 @Composable

@@ -11,9 +11,8 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">false</item>
-        <!-- The system blurs whatever is behind the card, like ColorOS dialogs; phones without blur just skip it -->
-        <item name="android:windowBlurBehindEnabled">true</item>
-        <item name="android:windowBlurBehindRadius">@dimen/glass_blur_behind</item>
+        <!-- No window blur: ColorOS grows the window out of the tapped notification, so a full-screen blur showed as
+             a grey square on open and lingered after the card left. The card carries its own frosted fill instead. -->
     </style>
 
     <!-- Card over the Quick Settings panel: Compose draws the card and its spring-in, the window only dims -->

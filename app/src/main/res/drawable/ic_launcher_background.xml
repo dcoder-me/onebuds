@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ColorOS hardware-app tile: navy fading deeper downward, soft light from above -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0H108V108H0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="0"
+                android:endX="54"
+                android:endY="108"
+                android:startColor="@color/launcher_top"
+                android:endColor="@color/launcher_bottom" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0H108V108H0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="10"
+                android:gradientRadius="70"
+                android:startColor="@color/launcher_glow"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+</vector>

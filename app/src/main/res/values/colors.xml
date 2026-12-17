@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_background">#FF16201D</color>
+    <!-- Matches ColorOS hardware apps (IR Remote, SIM Toolkit): deep navy, frosted silver glyph, one coloured light -->
+    <color name="launcher_top">#FF2C2E46</color>
+    <color name="launcher_bottom">#FF15162A</color>
+    <color name="launcher_glow">#1AFFFFFF</color>
+    <color name="launcher_glyph_top">#FFF4F5F8</color>
+    <color name="launcher_glyph_bottom">#FFC3C7D2</color>
+    <color name="launcher_shadow">#66000000</color>
+    <color name="launcher_led">#FF2BD94A</color>
 </resources>

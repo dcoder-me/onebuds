@@ -19,7 +19,7 @@ android {
         // === NOTE: === Android 14 is the first version with the companion presence APIs this app needs
         minSdk = 34
         targetSdk = 36
-        versionCode = 3
+        versionCode = 6
         versionName = "1.2.0"
     }
 

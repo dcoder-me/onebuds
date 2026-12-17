@@ -4,29 +4,17 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,19 +26,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.budsbattery.R
 import com.example.budsbattery.bt.connectedAudioFlow
@@ -58,20 +45,14 @@ import com.example.budsbattery.bt.preferredBudsAddress
 import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.batteryStateFlow
 import com.example.budsbattery.service.startBatteryRead
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val AUTO_CLOSE_MS = 6_000L
-private const val SLIDE_MS = 350
+// About as long as the ColorOS notification-open animation
+private const val REVEAL_FALLBACK_MS = 420L
 private const val CLOCK_TICK_MS = 30_000L
 private const val FLING_CLOSE_VELOCITY = 1_200f
 private const val HANDLE_ALPHA = 0.4f
-// Nearly solid: with no window blur behind it, a thinner glass let busy wallpapers fight the text
-private const val GLASS_CARD_ALPHA = 0.92f
-private val CARD_MARGIN = 12.dp
-// ColorOS floats bottom panels clear of the gesture bar, not resting on it
-private val CARD_BOTTOM_MARGIN = 16.dp
 private val SECTION_GAP = 18.dp
 private val CARD_PADDING = 20.dp
 private val CARD_CORNER = 32.dp
@@ -80,22 +61,57 @@ private val HANDLE_HEIGHT = 4.dp
 private val SWIPE_CLOSE_DISTANCE = 72.dp
 
 /**
- * AirPods-style card that slides up from the bottom. Opened from the tile or the notification.
- * No backdrop: swipe it down or tap outside to close. It hides by itself a few seconds after the last touch,
+ * AirPods-style card that slides up from the bottom. Opened from the tile, the notification or the case opening.
+ * Only the card is frosted: swipe it down or tap outside to close. It hides by itself a few seconds after the last touch,
  * and carries the noise switch so the common action needs no trip into the app.
  */
 class BudsPopupActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The card animates itself; skip the window's own open and close animations
+        fitPopupWindow(this)
+        // The card slides itself in and out (see openPopupWindow); the system's own transitions stay off
         overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
-        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        parkPopupWindow(this)
         // Ask for fresh values now (also restarts a sync that died)
         startBatteryRead(applicationContext, refresh = true)
         setContent {
-            BudsTheme { PopupScreen(onClosed = ::finish) }
+            BudsTheme {
+                PopupScreen(
+                    onClosed = { offset -> closePopupWindow(this, offset) },
+                    onDrag = { offset -> dragPopupWindow(this, offset) },
+                    onDragCancel = { offset -> settlePopupWindow(this, offset) },
+                )
+            }
         }
+    }
+
+    private var revealed = false
+
+    // === NOTE: === A notification tap first plays ColorOS's own stretch animation; sliding before it ends hid the
+    // slide. That callback doesn't always come for this small window, so a short timer reveals the card regardless.
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        reveal()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        window.decorView.postDelayed(::reveal, REVEAL_FALLBACK_MS)
+    }
+
+    private fun reveal() {
+        if (revealed || isFinishing) return
+        revealed = true
+        openPopupWindow(this)
+    }
+
+    // The window is only the card; a touch anywhere else arrives here and closes it, then reaches the app behind
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_OUTSIDE) {
+            closePopupWindow(this)
+            return true
+        }
+        return super.onTouchEvent(event)
     }
 }
 
@@ -114,7 +130,7 @@ fun budsPopupIntent(context: Context): PendingIntent = PendingIntent.getActivity
 
 
 @Composable
-private fun PopupScreen(onClosed: () -> Unit) {
+private fun PopupScreen(onClosed: (dragged: Float) -> Unit, onDrag: (Float) -> Unit, onDragCancel: (Float) -> Unit) {
     val context = LocalContext.current
     val state by remember { batteryStateFlow(context.applicationContext) }
         .collectAsState(initial = BatteryState(snapshot = null, connected = false))
@@ -125,73 +141,59 @@ private fun PopupScreen(onClosed: () -> Unit) {
             value = System.currentTimeMillis()
         }
     }
-    var shown by remember { mutableStateOf(false) }
     // Every touch restarts the countdown, so the card never slides away mid-use
     var touchedAt by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { shown = true }
+    val closeDistance = with(LocalDensity.current) { SWIPE_CLOSE_DISTANCE.toPx() }
     LaunchedEffect(touchedAt) {
         delay(AUTO_CLOSE_MS)
-        shown = false
+        onClosed(0f)
     }
-    LaunchedEffect(shown) {
-        if (!shown) {
-            delay(SLIDE_MS.toLong())
-            onClosed()
-        }
-    }
-
-    // No backdrop: the app behind stays as it is, and a tap anywhere outside the card closes it
-    Box(
-        contentAlignment = Alignment.BottomCenter,
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { shown = false },
+    PopupCard(
+        view = budsViewOf(state, now),
+        othersLine = othersLine(),
+        onDrag = { offset ->
+            touchedAt = System.currentTimeMillis()
+            onDrag(offset)
+        },
+        onDragEnd = { offset, velocity ->
+            if (offset > 0f && (velocity > FLING_CLOSE_VELOCITY || offset > closeDistance)) onClosed(offset) else onDragCancel(offset)
+        },
     ) {
-        AnimatedVisibility(
-            visible = shown,
-            enter = slideInVertically(tween(SLIDE_MS)) { it } + fadeIn(),
-            exit = slideOutVertically(tween(SLIDE_MS)) { it } + fadeOut(),
-        ) {
-            PopupCard(view = budsViewOf(state, now), othersLine = othersLine(), onDismiss = { shown = false }) {
-                PopupNoise(state, onTouched = { touchedAt = System.currentTimeMillis() })
-            }
-        }
+        PopupNoise(state, onTouched = { touchedAt = System.currentTimeMillis() })
     }
 }
 
 @Composable
-private fun PopupCard(view: BudsView, othersLine: String?, onDismiss: () -> Unit, actions: @Composable () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val dragOffset = remember { Animatable(0f) }
-    val closeDistance = with(LocalDensity.current) { SWIPE_CLOSE_DISTANCE.toPx() }
+private fun PopupCard(
+    view: BudsView,
+    othersLine: String?,
+    onDrag: (Float) -> Unit,
+    onDragEnd: (offset: Float, velocity: Float) -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     val dragState = rememberDraggableState { delta ->
-        scope.launch { dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f)) }
+        dragOffset = (dragOffset + delta).coerceAtLeast(0f)
+        onDrag(dragOffset)
     }
     val shape = RoundedCornerShape(CARD_CORNER)
     Card(
         shape = shape,
+        // The window paints the frosted fill behind the card; the card adds only the light and the content
         // === NOTE: === A see-through container matches no theme colour, so Compose would fall back to black text
-        colors = CardDefaults.cardColors(
-            containerColor = LocalOsPalette.current.card.copy(alpha = GLASS_CARD_ALPHA),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        // === NOTE: === No shadow: through the see-through glass it showed as a dark square behind the rounded card
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = CARD_MARGIN, end = CARD_MARGIN, bottom = CARD_BOTTOM_MARGIN)
-            .offset { IntOffset(0, dragOffset.value.roundToInt()) }
             .contourGlow(shape)
             .draggable(
                 state = dragState,
                 orientation = Orientation.Vertical,
                 onDragStopped = { velocity ->
-                    if (dragOffset.value > closeDistance || velocity > FLING_CLOSE_VELOCITY) onDismiss() else dragOffset.animateTo(0f)
+                    onDragEnd(dragOffset, velocity)
+                    dragOffset = 0f
                 },
-            )
-            // Taps on the card must not fall through and close it
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
+            ),
     ) {
         Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
             DragHandle(modifier = Modifier.align(Alignment.CenterHorizontally))

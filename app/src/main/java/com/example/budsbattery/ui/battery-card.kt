@@ -38,7 +38,8 @@ fun BatteryCard() {
             BudsPanel(view)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(view.status, fontSize = 15.sp, color = palette.label)
-                view.sourceNote?.let { Text(it, fontSize = 12.sp, color = palette.secondary) }
+                // Always one line, empty when there's no note, so the note coming and going never moves the page
+                Text(view.sourceNote.orEmpty(), fontSize = 12.sp, color = palette.secondary)
             }
         }
     }

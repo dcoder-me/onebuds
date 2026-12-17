@@ -37,7 +37,7 @@ fun DevicesCard() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel(stringResource(R.string.section_devices))
         GroupCard {
-            if (devices.isEmpty()) GroupRow(stringResource(R.string.no_devices), leading = R.drawable.ic_headphones)
+            if (devices.isEmpty()) GroupRow(stringResource(R.string.no_devices), body = stringResource(R.string.no_devices_body), leading = R.drawable.ic_headphones)
             main?.let { MainBudsRow(it, state) }
             for (device in others) {
                 if (main != null || device != others.first()) RowDivider()

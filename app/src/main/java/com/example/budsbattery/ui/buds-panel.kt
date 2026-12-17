@@ -73,10 +73,10 @@ private const val PULSE_MIN_ALPHA = 0.3f
 fun BudsPanel(view: BudsView, modifier: Modifier = Modifier) {
     val view = steadyView(view)
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        PartSlot(visible = view.waiting || view.left != null) {
+        PartSlot(visible = budSlotVisible(view.left != null, view.right != null, view.waiting)) {
             PartGauge(R.drawable.ic_bud_left, stringResource(R.string.part_left), view.left, view.waiting)
         }
-        PartSlot(visible = view.waiting || view.right != null) {
+        PartSlot(visible = budSlotVisible(view.right != null, view.left != null, view.waiting)) {
             PartGauge(R.drawable.ic_bud_right, stringResource(R.string.part_right), view.right, view.waiting)
         }
         PartSlot(visible = view.case != null) {
@@ -95,10 +95,10 @@ fun BudsPanel(view: BudsView, modifier: Modifier = Modifier) {
 fun BudsBoxes(view: BudsView, modifier: Modifier = Modifier) {
     val view = steadyView(view)
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BOX_GAP)) {
-        PartBox(visible = view.waiting || view.left != null) {
+        PartBox(visible = budSlotVisible(view.left != null, view.right != null, view.waiting)) {
             PartGauge(R.drawable.ic_bud_left, stringResource(R.string.part_left), view.left, view.waiting, BOX_GAUGE_SIZE, BOX_GAUGE_STROKE)
         }
-        PartBox(visible = view.waiting || view.right != null) {
+        PartBox(visible = budSlotVisible(view.right != null, view.left != null, view.waiting)) {
             PartGauge(R.drawable.ic_bud_right, stringResource(R.string.part_right), view.right, view.waiting, BOX_GAUGE_SIZE, BOX_GAUGE_STROKE)
         }
         PartBox(visible = view.case != null) {
@@ -214,3 +214,14 @@ private fun ChargingBolt() {
     )
     Text("⚡", color = LocalOsPalette.current.battery, modifier = Modifier.alpha(alpha))
 }
+
+/**
+ * Whether a bud's ring shows. A bud with no value slides away beside one that has a value; with nothing known,
+ * both stay as dashes, so the card never collapses and pushes the page up.
+ *
+ * @param hasOwn - this bud has a value
+ * @param hasOther - the other bud has a value
+ * @param waiting - a connection is waiting for its first values
+ * @returns true to show the ring
+ */
+fun budSlotVisible(hasOwn: Boolean, hasOther: Boolean, waiting: Boolean): Boolean = waiting || hasOwn || !hasOther

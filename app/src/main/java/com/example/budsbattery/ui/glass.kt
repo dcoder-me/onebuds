@@ -1,5 +1,6 @@
 package com.example.budsbattery.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,6 +119,8 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Any height change left (a second headset, a longer line) glides instead of jumping
+            .animateContentSize()
             .clip(OS_CARD_SHAPE)
             .background(LocalOsPalette.current.card),
         content = content,

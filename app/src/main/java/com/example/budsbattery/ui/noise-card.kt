@@ -34,6 +34,7 @@ import kotlinx.coroutines.delay
 
 private const val TITLE = "Noise control"
 private const val CONNECT_FIRST = "Connect your buds first"
+private const val NOT_CONNECTED = "Not connected"
 private const val LABEL_MS = 220
 private val CARD_PADDING = 20.dp
 private val SECTION_GAP = 16.dp
@@ -60,8 +61,6 @@ fun NoiseCard() {
         SectionLabel(TITLE)
         GroupCard {
             Column(modifier = Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
-                // The mode name already sits under the selector; this line only explains a dimmed one
-                if (!state.connected) Text(CONNECT_FIRST, fontSize = 13.sp, color = LocalOsPalette.current.secondary)
                 NoiseSelector(
                     selected = shown,
                     enabled = state.connected,
@@ -70,7 +69,7 @@ fun NoiseCard() {
                         requestNoiseMode(mode)
                     },
                 )
-                ModeName(shown)
+                ModeName(shown, state.connected)
             }
         }
     }
@@ -78,7 +77,7 @@ fun NoiseCard() {
 
 // The name slides in from the side the knob moved toward, so the text follows the motion
 @Composable
-private fun ModeName(mode: NoiseMode?) {
+private fun ModeName(mode: NoiseMode?, connected: Boolean) {
     AnimatedContent(
         targetState = mode,
         transitionSpec = {
@@ -90,16 +89,17 @@ private fun ModeName(mode: NoiseMode?) {
         modifier = Modifier.fillMaxWidth(),
         label = "mode name",
     ) { target ->
+        val (title, hint) = modeLines(target?.let(::noiseLabel), target?.let(::noiseHint), connected)
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = target?.let(::noiseLabel).orEmpty(),
+                text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = LocalOsPalette.current.label,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = target?.let(::noiseHint).orEmpty(),
+                text = hint,
                 fontSize = 13.sp,
                 color = LocalOsPalette.current.secondary,
                 textAlign = TextAlign.Center,
@@ -107,3 +107,14 @@ private fun ModeName(mode: NoiseMode?) {
         }
     }
 }
+
+/**
+ * The two lines under the noise selector. Disconnected text uses the same two lines, so the card keeps its height.
+ *
+ * @param label - mode name, or null if unknown
+ * @param hint - what the mode does, or null if unknown
+ * @param connected - whether the buds are connected
+ * @returns title line and hint line
+ */
+fun modeLines(label: String?, hint: String?, connected: Boolean): Pair<String, String> =
+    if (connected) label.orEmpty() to hint.orEmpty() else NOT_CONNECTED to CONNECT_FIRST

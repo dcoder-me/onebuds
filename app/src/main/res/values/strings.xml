@@ -41,6 +41,7 @@
     <string name="device_in_use">In use</string>
     <string name="device_connected">Connected</string>
     <string name="device_battery">Battery %1$d%%</string>
+    <string name="no_devices_body">Connect your buds to see them here</string>
     <string name="no_devices">No headset connected</string>
 
     <string name="connect_buds_first">Connect your buds first</string>

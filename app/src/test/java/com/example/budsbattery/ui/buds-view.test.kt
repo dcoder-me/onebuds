@@ -153,3 +153,22 @@ class BudPlaceTest {
         assertNull(placeLabel(null))
     }
 }
+
+class SourceNoteTest {
+
+    private fun noteFor(source: com.example.budsbattery.data.ReadSource): String? {
+        val state = BatteryState(BatterySnapshot(reading, NOW_MS, source), connected = true, connectedAtMillis = NOW_MS - MINUTE_MS)
+        return budsViewOf(state, NOW_MS).sourceNote
+    }
+
+    @Test
+    fun `live values need no note, since Connected already says it`() {
+        assertNull(noteFor(com.example.budsbattery.data.ReadSource.VENDOR_CHANNEL))
+        assertNull(noteFor(com.example.budsbattery.data.ReadSource.MESSAGE_STREAM))
+    }
+
+    @Test
+    fun `slow broadcast values say plainly when they change`() {
+        assertEquals("Updates when you open the case", noteFor(com.example.budsbattery.data.ReadSource.FAST_PAIR_ADVERT))
+    }
+}

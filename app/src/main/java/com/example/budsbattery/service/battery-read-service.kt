@@ -26,6 +26,7 @@ import com.example.budsbattery.data.BatteryState
 import com.example.budsbattery.data.batteryStateFlow
 import com.example.budsbattery.data.isSelectedDevice
 import com.example.budsbattery.data.liveUpdateFlow
+import com.example.budsbattery.data.readBatteryState
 import com.example.budsbattery.data.saveConnected
 import com.example.budsbattery.data.saveSelectedAddress
 import com.example.budsbattery.ui.BATTERY_NOTIFICATION_ID
@@ -225,7 +226,9 @@ class BatteryReadService : Service() {
             return
         }
         saveSelectedAddress(this, buds.address)
+        val wasConnected = readBatteryState(this).connected
         saveConnected(this, true)
+        if (popupOnConnect(wasConnected, connected = true)) showBudsPopup(this)
         budsName = buds.name
         budsAddress.value = buds.address
         try {

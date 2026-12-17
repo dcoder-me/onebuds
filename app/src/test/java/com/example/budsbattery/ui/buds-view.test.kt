@@ -103,7 +103,7 @@ class BudsViewTest {
         val view = budsViewOf(stateOf(NOW_MS - 2 * HOUR_MS, connected = false), NOW_MS)
 
         assertFalse(view.left!!.live)
-        assertEquals("Not connected · read 2h ago", view.status)
+        assertEquals("Not connected · last seen 2h ago", view.status)
     }
 
     @Test

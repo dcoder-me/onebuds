@@ -38,7 +38,6 @@
               android:startColor="@color/launcher_glyph_top" android:endColor="@color/launcher_glyph_bottom" />
         </aapt:attr>
       </path>
-      <path android:fillColor="@color/launcher_led" android:pathData="M9.4,13.3a0.95,0.95 0 1,0 0,1.9a0.95,0.95 0 1,0 0,-1.9z" />
     </group>
     <group android:translateX="26.2" android:translateY="3.6" android:scaleX="-0.7" android:scaleY="0.7">
       <clip-path android:pathData="M0,0H13.7V24H0z M14.75,0H24V24H14.75z M0,12H24V24H0z M0,0H24V2.5H0z" />

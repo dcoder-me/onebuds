@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,9 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.budsbattery.R
@@ -51,7 +48,9 @@ private const val FROST_TINT = 0.55f
 private val FROST_FADE = 20.dp
 
 // The small title fades into the bar over this much scroll, as the large one slides under it
-private val TITLE_FADE_DISTANCE = 56.dp
+private val TITLE_INSET = 4.dp
+// Status bar to the middle of the buttons: the bar's top padding plus half a 46 dp button
+private val BAR_CENTER = 31.dp
 
 /** The app screen: large title, battery, noise control, connected devices, then settings. Also opens from the tile's long-press. */
 class SetupActivity : ComponentActivity() {
@@ -91,7 +90,8 @@ private fun SetupScreen() {
             SettingsCard()
         }
         TopFrost(haze)
-        TopBar(haze, scroll)
+        CollapsingTitle(scroll, barCenter = BAR_CENTER, largeTop = TOP_BAR_HEIGHT, start = SCREEN_PADDING + TITLE_INSET, size = TITLE_SIZE)
+        TopBar(haze)
     }
 }
 
@@ -116,16 +116,16 @@ private fun TopFrost(haze: HazeState) {
 
 @Composable
 private fun LargeTitle() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)) {
-        Text(stringResource(R.string.app_name), fontSize = TITLE_SIZE, fontWeight = FontWeight.Medium, color = LocalOsPalette.current.label)
+    // The title itself floats in the header (CollapsingTitle); the list only keeps its space
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = TITLE_INSET, bottom = 4.dp)) {
+        Spacer(Modifier.height(LARGE_TITLE_HEIGHT))
         BudsChip()
     }
 }
 
 @Composable
-private fun TopBar(haze: HazeState, scroll: ScrollState) {
+private fun TopBar(haze: HazeState) {
     val context = LocalContext.current
-    val fadePx = with(LocalDensity.current) { TITLE_FADE_DISTANCE.toPx() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BAR_BUTTON_GAP),
@@ -134,13 +134,6 @@ private fun TopBar(haze: HazeState, scroll: ScrollState) {
             .statusBarsPadding()
             .padding(horizontal = SCREEN_PADDING, vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Medium,
-            color = LocalOsPalette.current.label,
-            modifier = Modifier.padding(start = 4.dp).alpha((scroll.value / fadePx).coerceIn(0f, 1f)),
-        )
         Spacer(Modifier.weight(1f))
         GlassCircleButton(R.drawable.ic_audio_share, stringResource(R.string.audio_sharing), haze) { openAudioSharing(context) }
         RefreshButton(haze)

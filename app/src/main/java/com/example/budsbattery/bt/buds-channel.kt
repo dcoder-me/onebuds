@@ -16,6 +16,7 @@ import com.example.budsbattery.protocol.splitFrames
 import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -37,6 +38,10 @@ private val BUDS_CHANNEL_UUIDS: List<UUID> = listOf(
     UUID.fromString("00001101-0000-1000-8000-00805f9b34fb"),
 )
 
+// The channel that answered last, per buds address. Kept in memory only: if it ever refuses, the others are still
+// tried in order, so a wrong guess costs one refused attempt, never a missed connection
+private val lastGoodChannel = ConcurrentHashMap<String, UUID>()
+
 private const val REPLY_TIMEOUT_MS = 3_000L
 private const val READ_CHUNK_BYTES = 256
 private const val BYTE_MASK = 0xFF
@@ -56,9 +61,23 @@ private const val SEQ_MASK = 0xFF
 suspend fun connectToBuds(adapter: BluetoothAdapter, address: String): BluetoothSocket? =
     // Connecting blocks for seconds; off the main thread or the screen freezes
     openUnlessCancelled(
-        open = { BUDS_CHANNEL_UUIDS.firstNotNullOfOrNull { uuid -> tryOpenBudsSocket(adapter, address, uuid) } },
+        open = {
+            channelOrder(BUDS_CHANNEL_UUIDS, lastGoodChannel[address]).firstNotNullOfOrNull { uuid ->
+                tryOpenBudsSocket(adapter, address, uuid)?.also { lastGoodChannel[address] = uuid }
+            }
+        },
         close = { it.close() },
     )
+
+/**
+ * Puts the channel that answered last time first, so a reconnect skips a channel the buds refuse.
+ *
+ * @param channels - channels in their default order
+ * @param lastGood - the channel that answered last, or null
+ * @returns the channels to try, in order
+ */
+fun channelOrder(channels: List<UUID>, lastGood: UUID?): List<UUID> =
+    if (lastGood == null || lastGood !in channels) channels else listOf(lastGood) + (channels - lastGood)
 
 private fun tryOpenBudsSocket(adapter: BluetoothAdapter, address: String, uuid: UUID): BluetoothSocket? = try {
     openBudsSocket(adapter, address, uuid).also { Log.d(TAG, "Connected on $uuid") }

@@ -30,6 +30,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +70,7 @@ private const val PULSE_MIN_ALPHA = 0.3f
  */
 @Composable
 fun BudsPanel(view: BudsView, modifier: Modifier = Modifier) {
+    val view = steadyView(view)
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         PartSlot(visible = view.waiting || view.left != null) {
             PartGauge(R.drawable.ic_bud_left, stringResource(R.string.part_left), view.left, view.waiting)
@@ -88,6 +92,7 @@ fun BudsPanel(view: BudsView, modifier: Modifier = Modifier) {
  */
 @Composable
 fun BudsBoxes(view: BudsView, modifier: Modifier = Modifier) {
+    val view = steadyView(view)
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BOX_GAP)) {
         PartBox(visible = view.waiting || view.left != null) {
             PartGauge(R.drawable.ic_bud_left, stringResource(R.string.part_left), view.left, view.waiting, BOX_GAUGE_SIZE, BOX_GAUGE_STROKE)
@@ -99,6 +104,14 @@ fun BudsBoxes(view: BudsView, modifier: Modifier = Modifier) {
             PartGauge(R.drawable.ic_case, stringResource(R.string.part_case), view.case, waiting = false, BOX_GAUGE_SIZE, BOX_GAUGE_STROKE)
         }
     }
+}
+
+// While a reconnect hasn't answered, hold the last buds shown (dimmed) instead of blanking to spinners
+@Composable
+private fun steadyView(view: BudsView): BudsView {
+    var lastShown by remember { mutableStateOf<BudsView?>(null) }
+    SideEffect { if (!view.waiting) lastShown = view }
+    return if (view.waiting) lastShown?.asStale() ?: view else view
 }
 
 // The boxes share the row, so a box that leaves lets the others widen instead of leaving a hole
@@ -138,9 +151,12 @@ private fun PartGauge(
     stroke: Dp = GAUGE_STROKE,
 ) {
     val percent = part?.level?.percent ?: 0
-    // Starts empty and fills to the level, like the AirPods card; refills smoothly on every change
+    // Starts empty and fills to the level, like the AirPods card, then glides between levels; a missing value
+    // keeps the ring where it is instead of draining to zero and counting back up
     val fill = remember { Animatable(0f) }
-    LaunchedEffect(percent) { fill.animateTo(percent / FULL_PERCENT, tween(FILL_MS, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(part?.level?.percent) {
+        part?.level?.percent?.let { fill.animateTo(it / FULL_PERCENT, tween(FILL_MS, easing = FastOutSlowInEasing)) }
+    }
     val palette = LocalOsPalette.current
     // Battery is green in ColorOS, blue stays for things you can switch
     val ringColor = if (percent <= LOW_PERCENT && part != null) palette.low else palette.battery

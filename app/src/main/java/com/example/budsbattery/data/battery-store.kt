@@ -66,9 +66,9 @@ private fun snapshotOf(prefs: Preferences): BatterySnapshot? = prefs[savedAtKey]
 }
 
 /**
- * Saves a reading exactly as sent, in a single write so two routes can't interleave.
+ * Saves a reading merged into the last one, in a single write so two routes can't interleave.
  *
- * @description Nothing is kept from before: a part missing from the reading is shown as missing.
+ * @description A part missing from the reading keeps its last value; see [mergeReading] for the case rule.
  * @param context - app context used to open the DataStore file
  * @param reading - values just read
  * @param source - route that gave the values
@@ -76,9 +76,11 @@ private fun snapshotOf(prefs: Preferences): BatterySnapshot? = prefs[savedAtKey]
  */
 suspend fun saveReading(context: Context, reading: BatteryReading, source: ReadSource, nowMillis: Long) {
     context.batteryDataStore.edit { prefs ->
-        writePart(prefs, leftKeys, reading.left)
-        writePart(prefs, rightKeys, reading.right)
-        writePart(prefs, caseKeys, reading.case)
+        val last = BatteryReading(readPart(prefs, leftKeys), readPart(prefs, rightKeys), readPart(prefs, caseKeys))
+        val merged = mergeReading(last, reading, prefs[budInCaseKey])
+        writePart(prefs, leftKeys, merged.left)
+        writePart(prefs, rightKeys, merged.right)
+        writePart(prefs, caseKeys, merged.case)
         prefs[savedAtKey] = nowMillis
         prefs[sourceKey] = source.name
     }

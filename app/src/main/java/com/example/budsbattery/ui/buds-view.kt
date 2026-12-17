@@ -95,7 +95,7 @@ private fun liveView(snapshot: BatterySnapshot, budInCase: Boolean?) = partsOf(s
 )
 
 private fun pastView(snapshot: BatterySnapshot, nowMillis: Long) = partsOf(snapshot, live = false).copy(
-    status = "Not connected${SEPARATOR}read ${formatAge(snapshot.savedAtMillis, nowMillis)}",
+    status = "Not connected${SEPARATOR}last seen ${formatAge(snapshot.savedAtMillis, nowMillis)}",
 )
 
 private fun partsOf(snapshot: BatterySnapshot, live: Boolean, budInCase: Boolean? = null) = BudsView(
@@ -119,3 +119,17 @@ private fun sourceNoteOf(source: ReadSource?): String? = when (source) {
     ReadSource.FAST_PAIR_ADVERT -> "From the broadcast${SEPARATOR}updates when the case opens"
     null -> null
 }
+
+/**
+ * The same buds shown as old values: dimmed, and without the case, which changes too fast to show from memory.
+ *
+ * @description Used by the ring panel while a new connection hasn't answered yet, so the rings hold their place
+ * instead of blanking and refilling from zero.
+ * @returns a view with both buds marked not live, no case, and no waiting spinner
+ */
+fun BudsView.asStale(): BudsView = copy(
+    left = left?.copy(live = false),
+    right = right?.copy(live = false),
+    case = null,
+    waiting = false,
+)

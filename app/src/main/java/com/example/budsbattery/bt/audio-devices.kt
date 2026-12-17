@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.util.Log
 import com.example.budsbattery.service.hasBluetoothPermission
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -55,11 +56,16 @@ fun connectedAudioFlow(context: Context): Flow<List<AudioDevice>> {
     return callbackFlow {
         val levels = ConcurrentHashMap<String, Int>()
         val pokes = Channel<Unit>(Channel.CONFLATED)
+        val shown = AtomicReference<List<AudioDevice>>(emptyList())
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 val device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
                 if (intent.action == ACTION_BATTERY_LEVEL_CHANGED && device != null) {
                     levels[device.address.uppercase()] = intent.getIntExtra(EXTRA_BATTERY_LEVEL, UNKNOWN_LEVEL)
+                }
+                // A drop shows at once, so this list never says "In use" after the battery card says disconnected
+                if (intent.action == BluetoothDevice.ACTION_ACL_DISCONNECTED && device != null) {
+                    trySend(shown.updateAndGet { dropDevice(it, device.address) })
                 }
                 pokes.trySend(Unit)
             }
@@ -78,6 +84,7 @@ fun connectedAudioFlow(context: Context): Flow<List<AudioDevice>> {
                     val level = levels[found.address.uppercase()] ?: systemBattery(adapter, found.address)
                     AudioDevice(found.name, found.address, level?.let(::validBattery))
                 }
+                shown.set(devices)
                 send(devices)
             }
         }
@@ -85,6 +92,16 @@ fun connectedAudioFlow(context: Context): Flow<List<AudioDevice>> {
         awaitClose { context.unregisterReceiver(receiver) }
     }.distinctUntilChanged()
 }
+
+/**
+ * Removes one device from the list.
+ *
+ * @param devices - devices shown now
+ * @param address - MAC address of the device that dropped, in any letter case
+ * @returns the list without that device
+ */
+fun dropDevice(devices: List<AudioDevice>, address: String): List<AudioDevice> =
+    devices.filterNot { it.address.equals(address, ignoreCase = true) }
 
 // === HACK: === getBatteryLevel is a system API; the broadcast above is the main source, this only fills the gap
 // until the first change arrives. Android may block the call; it then stays unknown until the broadcast lands

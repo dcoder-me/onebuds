@@ -41,6 +41,10 @@ private const val PULL_INTERVAL_MS = 20_000L
 // so a dropped channel is retried within seconds; the old 5-minute cap froze values for minutes
 private val RECONNECT_WAITS_MS = listOf(0L, 1_000L, 2_000L, 5_000L, 15_000L)
 
+// After the buds hang up, Android reports a disconnect within ~200 ms; waiting this long first lets that stop the
+// sync, instead of starting a connect that blocks for seconds and is bound to fail
+private const val AFTER_SESSION_WAIT_MS = 1_500L
+
 // A refused Message Stream usually means Google services hold it; stop trying after this many
 private const val MESSAGE_STREAM_MAX_REFUSALS = 3
 
@@ -133,16 +137,28 @@ private suspend fun syncOverVendorChannel(
         },
     )
     var failures = 0
+    var afterSession = false
     while (true) {
-        delay(RECONNECT_WAITS_MS[failures.coerceAtMost(RECONNECT_WAITS_MS.lastIndex)])
+        delay(reconnectWait(failures, afterSession))
         val socket = connectToBuds(adapter, address)
         val heard = socket != null && runSessionWithTimeout(socket, requests, noiseModeRequests, reports) {
             routes.publish(it, ReadSource.VENDOR_CHANNEL)
         }
         routes.closed(ReadSource.VENDOR_CHANNEL)
+        afterSession = heard
         failures = if (heard) 0 else failures + 1
     }
 }
+
+/**
+ * How long to wait before the next connect to the buds' channel.
+ *
+ * @param failures - connects in a row that heard nothing
+ * @param afterSession - true right after a session that worked has ended
+ * @returns wait in milliseconds
+ */
+fun reconnectWait(failures: Int, afterSession: Boolean): Long =
+    if (afterSession) AFTER_SESSION_WAIT_MS else RECONNECT_WAITS_MS[failures.coerceAtMost(RECONNECT_WAITS_MS.lastIndex)]
 
 // === NOTE: === BLE scanning shares the radio with the open Bluetooth link and slows it, so the scan runs only
 // while no direct route is open, and starts again by itself if they all close

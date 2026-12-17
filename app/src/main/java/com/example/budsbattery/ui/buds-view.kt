@@ -116,11 +116,10 @@ private fun partsOf(snapshot: BatterySnapshot, live: Boolean, budInCase: Boolean
 private fun anyBudCharging(reading: BatteryReading): Boolean =
     reading.left?.charging == true || reading.right?.charging == true
 
+// Plain words only: live values need no note, and the broadcast only says when its numbers change
 private fun sourceNoteOf(source: ReadSource?): String? = when (source) {
-    ReadSource.MESSAGE_STREAM -> "Live from the buds"
-    ReadSource.VENDOR_CHANNEL -> "Live from the buds' own channel"
-    ReadSource.FAST_PAIR_ADVERT -> "From the broadcast${SEPARATOR}updates when the case opens"
-    null -> null
+    ReadSource.FAST_PAIR_ADVERT -> "Updates when you open the case"
+    ReadSource.MESSAGE_STREAM, ReadSource.VENDOR_CHANNEL, null -> null
 }
 
 /**

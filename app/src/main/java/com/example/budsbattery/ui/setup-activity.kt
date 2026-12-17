@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.budsbattery.R
-import com.example.budsbattery.service.startBatteryRead
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
@@ -144,8 +143,6 @@ private fun TopBar(haze: HazeState, scroll: ScrollState) {
         )
         Spacer(Modifier.weight(1f))
         GlassCircleButton(R.drawable.ic_audio_share, stringResource(R.string.audio_sharing), haze) { openAudioSharing(context) }
-        GlassCircleButton(R.drawable.ic_refresh, stringResource(R.string.refresh), haze) {
-            startBatteryRead(context.applicationContext, refresh = true)
-        }
+        RefreshButton(haze)
     }
 }

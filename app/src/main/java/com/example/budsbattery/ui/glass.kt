@@ -74,10 +74,11 @@ fun Modifier.glass(shape: Shape, hazeState: HazeState? = null): Modifier {
  * @param icon - drawable resource
  * @param description - what the button does, for screen readers
  * @param hazeState - backdrop to blur, or null for the plain fill
+ * @param iconModifier - extra modifier for the icon, such as a rotation
  * @param onClick - called on tap
  */
 @Composable
-fun GlassCircleButton(icon: Int, description: String, hazeState: HazeState?, onClick: () -> Unit) {
+fun GlassCircleButton(icon: Int, description: String, hazeState: HazeState?, iconModifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -87,7 +88,7 @@ fun GlassCircleButton(icon: Int, description: String, hazeState: HazeState?, onC
             .touchGlow(CircleShape)
             .clickable(onClick = onClick),
     ) {
-        Icon(painterResource(icon), contentDescription = description, tint = LocalOsPalette.current.label, modifier = Modifier.size(CIRCLE_ICON))
+        Icon(painterResource(icon), contentDescription = description, tint = LocalOsPalette.current.label, modifier = iconModifier.size(CIRCLE_ICON))
     }
 }
 
